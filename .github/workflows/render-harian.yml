@@ -1,4 +1,4 @@
-name: Render Harian
+name: Render Harian v9 Motion Grafik
 
 # Render video 9:16 Kantor 3D — VERSI 9: MOTION GRAFIK PROFESIONAL MODERN
 # (HyperFrames HTML + GSAP -> video). Jalan tiap hari 06:36 WIB (23:36 UTC)
@@ -93,15 +93,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ambil repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Pasang FFmpeg + espeak-ng (cadangan narasi) + pustaka Chromium
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2 libpango-1.0-0 libcairo2
+          ok=0
+          for i in 1 2 3; do
+            if sudo apt-get update; then ok=1; break; fi
+            echo "apt-get update gagal, coba lagi ($i/3)"; sleep 15
+          done
+          [ "$ok" = 1 ] || { echo "apt-get update gagal 3x, berhenti"; exit 1; }
+          ok=0
+          for i in 1 2 3; do
+            if sudo apt-get install -y --fix-missing ffmpeg espeak-ng fonts-dejavu-core libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2; then ok=1; break; fi
+            echo "apt-get install gagal, coba lagi ($i/3)"; sleep 15
+          done
+          [ "$ok" = 1 ] || { echo "apt-get install gagal 3x, berhenti"; exit 1; }
 
       - name: Pasang Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "24"
 
@@ -1865,7 +1875,7 @@ jobs:
 
       - name: Simpan MP4 sebagai Artifact
         if: env.QUEUE_EMPTY != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: video-${{ env.VIDEO_ID }}
           path: output.mp4

@@ -8,9 +8,13 @@ name: Render Harian v9 Motion Grafik
 #   - Tiap run mengambil sendiri video berikutnya dari videos.json (di repo)
 #     yang belum ada di state.json; habis itu video ditandai selesai di
 #     state.json dan di-commit kembali ke repo, jadi besok giliran video lain.
-#   - Narasi dibuat otomatis per scene dengan Edge TTS gratis (suara pria
-#     Indonesia id-ID-ArdiNeural, tanpa API key). Tidak perlu lagi mengunggah
-#     file audio narasi manual ke repo.
+#   - Narasi dibuat otomatis per scene dengan suara clone user "Suara Saya"
+#     (HeyGen Voice API, voice_id f12353e42b824f45983f208fd876815b,
+#     Bahasa Indonesia). KEPUTUSAN USER 4 Des 2026: semua video Kantor 3D
+#     pakai suara clone ini — tidak ada fallback ke suara lain; kalau
+#     HeyGen gagal setelah 3 percobaan, run GAGAL dengan jelas + Telegram.
+#     Butuh Secret repo HEYGEN_API_KEY (lihat bawah). Tidak perlu lagi
+#     mengunggah file audio narasi manual ke repo.
 #   - Durasi tiap scene = durasi narasi aslinya (diukur ffprobe).
 #   - MP4 diunggah sebagai Artifact, Telegram memberi tahu kalau selesai.
 #   - Kalau antrean habis, run berhenti dengan sukses + Telegram "antrean habis".
@@ -55,16 +59,15 @@ name: Render Harian v9 Motion Grafik
 #     karena butuh login akun kamu sendiri.
 #   - Menambah video baru: tambah objek video ke videos.json (lihat panduan).
 #   - Mockup HP dan timer digambar, bukan rekaman layar asli.
-#   - Edge TTS asli belum bisa diverifikasi dari VM sandbox (WebSocket
-#     diblokir proxy egress); run manual pertama di GitHub Actions adalah
-#     pembuktiannya. Kalau Edge TTS gagal total (dan cadangan espeak-ng juga
-#     gagal), run GAGAL dengan jelas dan Telegram memberitahu — video tanpa
-#     narasi tidak diterbitkan diam-diam.
-#   - Render HyperFrames di runner GitHub juga belum terbukti sebelum run
-#     pertama: browser (Chrome Headless Shell) diunduh lewat
-#     `hyperframes browser ensure`, dan pustaka sistem Chromium dipasang
-#     lewat apt. Kalau render gagal di runner, log Actions menunjukkan
-#     penyebabnya (bukan diam-diam).
+#   - Render HyperFrames di runner GitHub TERBUKTI oleh run sukses
+#     19:03 WIB 4 Des 2026 (workflow v9 yang benar sudah terpasang).
+#     Yang BELUM terbukti: pemanggilan API HeyGen dari runner — run manual
+#     pertama dengan langkah HeyGen adalah pembuktiannya. Kalau HeyGen
+#     gagal total setelah 3 percobaan, run GAGAL dengan jelas dan Telegram
+#     memberitahu — video dengan suara lain tidak diterbitkan diam-diam.
+#     API HeyGen diblokir dari VM sandbox, jadi tidak bisa diuji lokal.
+#   - Biaya HeyGen: ~Rp 80/video (Turbo $4/1 jt karakter; narasi satu
+#     video ~1.300 karakter). Tersisa 3 generasi gratis per workspace.
 #   - v9 MENGGANTIKAN v8 di repo (pilih satu — jangan pasang v8 dan v9
 #     bersamaan). File-file v8 tetap tersimpan sebagai cadangan di
 #     workspace, tidak dihapus.
@@ -76,6 +79,10 @@ name: Render Harian v9 Motion Grafik
 # Secrets yang wajib diisi di GitHub (Settings > Secrets and variables > Actions):
 #   TELEGRAM_BOT_TOKEN=<redacted>
 #   TELEGRAM_CHAT_ID   = angka Chat ID Telegram kamu
+#   HEYGEN_API_KEY     = API key dari platform.heygen.com (Settings/API)
+#                        — JANGAN tulis nilainya di file ini. Tanpa Secret
+#                        ini, langkah narasi HeyGen gagal lantang dan run
+#                        gagal (tidak ada fallback suara lain).
 #
 # CARA PAKAI: ganti SELURUH isi file .github/workflows/render-harian.yml
 # di repo dengan isi file ini, Commit, lalu Run workflow (atau tunggu 06:36 WIB).
@@ -95,7 +102,7 @@ jobs:
       - name: Ambil repo
         uses: actions/checkout@v5
 
-      - name: Pasang FFmpeg + espeak-ng (cadangan narasi) + pustaka Chromium
+      - name: Pasang FFmpeg + pustaka Chromium
         run: |
           ok=0
           for i in 1 2 3; do
@@ -105,7 +112,7 @@ jobs:
           [ "$ok" = 1 ] || { echo "apt-get update gagal 3x, berhenti"; exit 1; }
           ok=0
           for i in 1 2 3; do
-            if sudo apt-get install -y --fix-missing ffmpeg espeak-ng fonts-dejavu-core libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2; then ok=1; break; fi
+            if sudo apt-get install -y --fix-missing ffmpeg fonts-dejavu-core libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2; then ok=1; break; fi
             echo "apt-get install gagal, coba lagi ($i/3)"; sleep 15
           done
           [ "$ok" = 1 ] || { echo "apt-get install gagal 3x, berhenti"; exit 1; }
@@ -129,8 +136,8 @@ jobs:
             if [ "$SZ" -gt 50000 ]; then echo "font $F OK ($SZ byte)"; else echo "font $F gagal diunduh (builder akan mencoba lagi / pakai Poppins bundled)"; rm -f "$F.ttf"; fi
           done
 
-      - name: Pasang Edge TTS + numpy + Pillow (narasi, gratis, tanpa API key)
-        run: python3 -m pip install --break-system-packages edge-tts numpy pillow
+      - name: Pasang numpy + Pillow (kebutuhan builder v9)
+        run: python3 -m pip install --break-system-packages numpy pillow
 
       - name: Tulis skrip builder v9
         run: |
@@ -158,11 +165,14 @@ jobs:
             2. Buat narasi per scene; durasi scene = durasi narasi.
                JALUR NARASI — JANGAN TERTUKAR:
                  * WORKFLOW GitHub Actions (default, env NARRATION_BACKEND tidak
-                   diisi): Edge TTS id-ID-ArdiNeural, suara PRIA (Bimo, pilihan
-                   user). Di runner GitHub, Edge TTS bisa jalan — inilah suara
-                   FINAL video di repo.
+                   diisi): HeyGen Voice API, suara clone user "Suara Saya"
+                   (voice_id f12353e42b824f45983f208fd876815b, Bahasa Indonesia).
+                   KEPUTUSAN USER 4 Des 2026: semua video Kantor 3D pakai suara
+                   clone ini — TIDAK ADA fallback ke suara lain; kalau HeyGen
+                   gagal setelah 3 percobaan, run GAGAL dengan jelas.
+                   Butuh Secret repo HEYGEN_API_KEY (API key dari platform.heygen.com).
                  * SAMPEL LOKAL SAJA (NARRATION_BACKEND=gtts): Google Translate
-                   TTS id-ID, suara PEREMPUAN. Hanya karena Edge TTS diblokir
+                   TTS id-ID, suara PEREMPUAN. Hanya karena API HeyGen diblokir
                    dari VM sandbox; sampel membuktikan naskah + timing + musik
                    + SFX, BUKAN suara final.
             3. Buat musik synth + SFX per scene (gain SEDANG, terkalibrasi v7
@@ -175,9 +185,11 @@ jobs:
                tulis hasil ke result.env untuk langkah Telegram di workflow.
           
           Batas jujur: mockup HP + timer digambar (bukan rekaman layar asli);
-          Edge TTS asli belum bisa diverifikasi dari VM sandbox; run manual
-          pertama di GitHub Actions adalah pembuktiannya. Tidak ada karakter,
-          tidak ada lip-sync (tidak ada mulut untuk disinkronkan).
+          render browser di runner GitHub TERBUKTI oleh run sukses 19:03 WIB
+          4 Des 2026 — tapi pemanggilan API HeyGen dari runner BELUM terbukti
+          sampai run manual pertama dengan langkah HeyGen. API HeyGen diblokir
+          dari VM sandbox. Tidak ada karakter, tidak ada lip-sync (tidak ada
+          mulut untuk disinkronkan).
           """
           
           import argparse
@@ -198,8 +210,15 @@ jobs:
           import numpy as np
           from PIL import Image, ImageFont
           
-          VOICE = "id-ID-ArdiNeural"
-          NARRATION_BACKEND = os.environ.get("NARRATION_BACKEND", "edge-tts").strip().lower()
+          # Suara clone user "Suara Saya" (HeyGen Instant Voice Clone, Bahasa
+          # Indonesia) — suara default SEMUA video Kantor 3D (keputusan user
+          # 4 Des 2026). API key dibaca dari env HEYGEN_API_KEY (di workflow:
+          # Secret repo HEYGEN_API_KEY) — JANGAN tulis nilai key di file ini.
+          HEYGEN_VOICE_ID = os.environ.get(
+              "HEYGEN_VOICE_ID", "f12353e42b824f45983f208fd876815b").strip()
+          HEYGEN_API_KEY = os.environ.get("HEYGEN_API_KEY", "").strip()
+          HEYGEN_MODEL = os.environ.get("HEYGEN_MODEL", "heygen-voice-1-turbo").strip()
+          NARRATION_BACKEND = os.environ.get("NARRATION_BACKEND", "heygen").strip().lower()
           GTTS_URL = ("https://translate.google.com/translate_tts"
                       "?ie=UTF-8&tl=id-ID&client=tw-ob&q={q}")
           GTTS_UA = {"User-Agent": "Mozilla/5.0"}
@@ -499,34 +518,73 @@ jobs:
               raise SystemExit(f"GAGAL membuat narasi Google TTS untuk: {text[:60]}")
           
           
-          def make_narration(text, out_path):
-              """Buat file audio narasi. Return (backend, durasi_detik)."""
-              if NARRATION_BACKEND == "gtts":
-                  return make_narration_gtts(text, out_path)
+          def make_narration_heygen(text, out_path):
+              """Narasi suara clone HeyGen 'Suara Saya' — suara default produksi.
+              POST /v3/models/audio/tts (X-Api-Key dari env HEYGEN_API_KEY).
+              Respons bisa JSON berisi audio_url atau bytes audio langsung
+              (logika sama seperti helper custom.heygen/bin/heygen.py).
+              Return (backend, durasi). Gagal lantang setelah 3 percobaan;
+              TIDAK ADA fallback ke suara lain (keputusan user 4 Des 2026:
+              semua video Kantor 3D pakai suara clone)."""
+              if not HEYGEN_API_KEY:
+                  raise SystemExit("GAGAL narasi HeyGen: HEYGEN_API_KEY tidak diisi "
+                                   "(tambah Secret HEYGEN_API_KEY di repo GitHub)")
               spoken = speak_text(text)
+              payload = json.dumps({"voice_id": HEYGEN_VOICE_ID, "text": spoken,
+                                    "model": HEYGEN_MODEL, "language": "id"}).encode("utf-8")
+              last_err = None
               for attempt in range(1, 4):
                   try:
-                      run(["edge-tts", "--voice", VOICE, "--rate", "+0%",
-                           "--text", spoken, "--write-media", out_path])
+                      req = urllib.request.Request(
+                          "https://api.heygen.com/v3/models/audio/tts",
+                          data=payload, method="POST")
+                      req.add_header("Content-Type", "application/json")
+                      req.add_header("X-Api-Key", HEYGEN_API_KEY)
+                      with urllib.request.urlopen(req, timeout=120) as r:
+                          body = r.read()
+                          ctype = r.headers.get("Content-Type", "")
+                      raw = None
+                      if "application/json" in ctype:
+                          data = json.loads(body.decode("utf-8"))
+                          if data.get("error"):
+                              raise ValueError(str(data["error"])[:300])
+                          d = data.get("data") or data
+                          audio_url = d.get("audio_url") or d.get("url") or d.get("audioUrl")
+                          if not audio_url:
+                              raise ValueError(f"respons JSON tanpa audio_url: {str(data)[:200]}")
+                          req2 = urllib.request.Request(audio_url)
+                          with urllib.request.urlopen(req2, timeout=120) as r2:
+                              raw = r2.read()
+                      elif "audio" in ctype or len(body) > 1000:
+                          raw = body
+                      else:
+                          raise ValueError(f"respons tak dikenal ({ctype})")
+                      if not raw or len(raw) < 1000:
+                          raise ValueError(f"audio terlalu kecil ({len(raw) if raw else 0} byte)")
+                      with open(out_path, "wb") as f:
+                          f.write(raw)
                       d = ffprobe_duration(out_path)
                       if d > 0:
-                          print(f"narasi OK via edge-tts ({d:.2f}s): {out_path}", flush=True)
-                          return ("edge-tts", d)
+                          print(f"narasi OK via heygen-clone ({d:.2f}s): {out_path}", flush=True)
+                          return ("heygen-clone", d)
+                      raise ValueError("durasi audio 0")
+                  except SystemExit:
+                      raise
                   except Exception as e:  # noqa: BLE001
-                      print(f"edge-tts percobaan {attempt} gagal: {e}", flush=True)
-              if shutil.which("espeak-ng"):
-                  try:
-                      wav = out_path + ".wav"
-                      run(["espeak-ng", "-v", "id", "-s", "150", "-w", wav, spoken])
-                      run(["ffmpeg", "-y", "-v", "error", "-i", wav,
-                           "-c:a", "libmp3lame", "-q:a", "4", out_path])
-                      d = ffprobe_duration(out_path)
-                      if d > 0:
-                          print(f"narasi OK via espeak-ng ({d:.2f}s): {out_path}", flush=True)
-                          return ("espeak-ng", d)
-                  except Exception as e:  # noqa: BLE001
-                      print(f"espeak-ng gagal: {e}", flush=True)
-              raise SystemExit(f"GAGAL membuat narasi untuk: {text[:60]}")
+                      last_err = e
+                      print(f"heygen percobaan {attempt} gagal: {e}", flush=True)
+                      time.sleep(5)
+              raise SystemExit(f"GAGAL membuat narasi HeyGen setelah 3 percobaan: {last_err} "
+                               f"(teks: {text[:60]})")
+          
+          
+          def make_narration(text, out_path):
+              """Buat file audio narasi. Return (backend, durasi_detik).
+              Default: suara clone HeyGen (HEYGEN_VOICE_ID). gtts HANYA untuk
+              sampel lokal. TIDAK ADA fallback ke suara lain."""
+              if NARRATION_BACKEND == "gtts":
+                  return make_narration_gtts(text, out_path)
+              return make_narration_heygen(text, out_path)
           
           
           # ---------------------------------------------------------------- SFX (gain SEDANG, terkalibrasi v7 final)
@@ -1865,6 +1923,9 @@ jobs:
       - name: Render video berikutnya dari antrean (HyperFrames v9)
         env:
           HF_CLI: hyperframes
+          NARRATION_BACKEND: heygen
+          HEYGEN_VOICE_ID: f12353e42b824f45983f208fd876815b
+          HEYGEN_API_KEY: ${{ secrets.HEYGEN_API_KEY }}
         run: |
           if [ ! -f videos.json ]; then
             echo "videos.json tidak ada di repo! Unggah dulu ke root repo."

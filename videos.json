@@ -1,0 +1,757 @@
+{
+  "musicVolumeWithNarration": 0.18,
+  "version": 1,
+  "videos": [
+    {
+      "hashtags": "#TipsKomputer #Shortcut #Produktivitas #BelajarKomputer #Teknologi #KerjaCerdas #TipsKantor",
+      "hero": {
+        "label": "SHORTCUT",
+        "number": "5"
+      },
+      "hook": "Masih klik kanan terus? 5 shortcut ini bikin kamu kelihatan pro!",
+      "id": "shortcut-keyboard",
+      "pills": {
+        "count": 5,
+        "label": "SHORTCUT"
+      },
+      "scenes": [
+        {
+          "bg": "0x0b1e3a",
+          "keywords": [
+            "klik",
+            "kanan"
+          ],
+          "lines": [
+            "MASIH KLIK",
+            "KANAN?"
+          ],
+          "narasi": "Masih klik kanan terus buat copy paste? Coba deh, ada lima shortcut keyboard yang bikin kamu kelihatan pro di depan teman kerja — dan semuanya gampang dihafal.",
+          "narration": "Masih klik kanan terus? 5 shortcut ini bikin kamu kelihatan pro!",
+          "no": 1
+        },
+        {
+          "bg": "0x4c1d95",
+          "keywords": [
+            "copy",
+            "paste"
+          ],
+          "lines": [
+            "Ctrl+C Copy",
+            "Ctrl+V Paste",
+            "Ctrl+X Cut",
+            "Ctrl+Z Undo"
+          ],
+          "narasi": "Mulai dari yang paling dasar ya. Ctrl+C buat menyalin, Ctrl+V buat menempel, Ctrl+X buat memotong, dan Ctrl+Z buat membatalkan kalau kamu salah pencet. Empat ini saja, kerjaanmu langsung jauh lebih cepat.",
+          "narration": "Pertama, yang paling dasar. Ctrl+C buat copy, Ctrl+V buat paste, Ctrl+X buat cut, dan Ctrl+Z buat undo kalau salah. Empat ini saja sudah bikin kerja jauh lebih cepat.",
+          "no": 2,
+          "phone": {
+            "title": "SHORTCUT"
+          }
+        },
+        {
+          "bg": "0x0f766e",
+          "keywords": [
+            "simpan",
+            "cari"
+          ],
+          "lines": [
+            "Ctrl+S Simpan",
+            "Ctrl+F Cari",
+            "Alt+Tab",
+            "Pindah Jendela"
+          ],
+          "narasi": "Lanjut ke tiga berikutnya. Ctrl+S buat menyimpan, jadi kerjaanmu aman walau laptop tiba-tiba mati. Ctrl+F buat mencari kata di dokumen yang panjang, dan Alt+Tab buat pindah jendela secepat kilat. Nggak perlu lagi klik sana-sini pakai mouse.",
+          "narration": "Lanjut, Ctrl+S buat simpan biar kerjaanmu nggak hilang, Ctrl+F buat cari kata di dokumen, dan Alt+Tab buat pindah jendela secepat kilat. Nggak perlu lagi klik sana-sini.",
+          "no": 3
+        },
+        {
+          "bg": "0x1e3a8a",
+          "keywords": [
+            "tab",
+            "baru"
+          ],
+          "lines": [
+            "Ctrl+T",
+            "Tab Baru",
+            "Ctrl+Shift+T",
+            "Balikin Tab"
+          ],
+          "narasi": "Nah, buat kamu yang seharian buka browser, Ctrl+T buat membuka tab baru, dan Ctrl+Shift+T buat mengembalikan tab yang nggak sengaja ketutup. Coba bandingkan sendiri — kerja manual pakai mouse itu jauh lebih lama daripada pakai shortcut.",
+          "narration": "Buat yang sering buka browser, Ctrl+T buat tab baru, dan Ctrl+Shift+T buat balikin tab yang nggak sengaja ketutup. Coba bandingkan, kerja manual jauh lebih lama daripada pakai shortcut.",
+          "no": 4
+        },
+        {
+          "bg": "0x9d174d",
+          "cta_pill": "SAVE VIDEO INI!",
+          "keywords": [
+            "shortcut",
+            "hari"
+          ],
+          "lines": [
+            "COBA SEKARANG",
+            "FOLLOW BUAT TIPS"
+          ],
+          "narasi": "Tipsnya gampang: hafalin satu shortcut per hari saja, jangan langsung semuanya. Save video ini, coba sekarang di keyboard kamu, dan follow buat tips lainnya!",
+          "narration": "Nah, hafalin satu shortcut per hari saja. Save video ini, coba sekarang, dan follow buat tips lainnya!",
+          "no": 5
+        }
+      ],
+      "thumbnailText": "KERJA SECEPAT KILAT",
+      "title": "5 Shortcut Keyboard Ini Bikin Kamu Kelihatan Pro!",
+      "topic": "Shortcut keyboard Windows dan Google Docs yang wajib dikuasai pemula untuk kerja lebih cepat."
+    },
+    {
+      "hashtags": "#Teknologi #TipsHP #Produktivitas #Android #BelajarTeknologi #TipsProduktif #Shorts",
+      "hero": {
+        "label": "TRIK",
+        "number": "3"
+      },
+      "hook": "HP kamu lemot banget? Jangan dibuang dulu, coba 3 trik ini!",
+      "id": "hp-lemot",
+      "pills": {
+        "count": 3,
+        "label": "TRIK"
+      },
+      "scenes": [
+        {
+          "bg": "0x1e3a8a",
+          "keywords": [
+            "lemot",
+            "trik"
+          ],
+          "lines": [
+            "HP LEMOT?",
+            "3 TRIK INI"
+          ],
+          "narasi": "HP kamu lemot banget? Tenang, jangan buru-buru dibuang dulu. Ada tiga trik simpel yang bisa bikin HP kamu ngebut lagi, dan semuanya gratis.",
+          "narration": "HP kamu lemot banget? Jangan dibuang dulu, coba tiga trik ini!",
+          "no": 1
+        },
+        {
+          "bg": "0x7c2d12",
+          "keywords": [
+            "ram",
+            "penuh"
+          ],
+          "lines": [
+            "RAM PENUH",
+            "APLIKASI MENUMPUK"
+          ],
+          "narasi": "Jadi gini, HP itu lemot biasanya bukan karena rusak. RAM-nya penuh, dan banyak aplikasi yang diam-diam jalan di belakang layar. Makanya sebelum dibetulkan, kita kenali dulu penyebabnya.",
+          "narration": "Kenapa HP jadi lemot? RAM penuh dan aplikasi menumpuk di belakang layar. Kenali dulu penyebabnya sebelum dibetulkan.",
+          "no": 2,
+          "phone": {
+            "title": "PENYEBAB"
+          }
+        },
+        {
+          "bg": "0x0f766e",
+          "keywords": [
+            "cache",
+            "animasi"
+          ],
+          "lines": [
+            "HAPUS CACHE",
+            "MATIKAN ANIMASI"
+          ],
+          "narasi": "Trik pertama, hapus cache aplikasi yang sudah menumpuk. Trik kedua, matikan animasi di pengaturan, biar HP terasa jauh lebih ringan saat dipakai.",
+          "narration": "Trik satu, hapus cache aplikasi yang menumpuk. Trik dua, matikan animasi, biar HP terasa lebih ringan.",
+          "no": 3
+        },
+        {
+          "bg": "0x166534",
+          "keywords": [
+            "restart",
+            "update"
+          ],
+          "lines": [
+            "RESTART HP",
+            "UPDATE APLIKASI"
+          ],
+          "narasi": "Trik ketiga, restart HP kamu secara berkala dan jangan lupa update aplikasinya. Kalau sudah begitu, kecepatannya langsung naik lagi.",
+          "narration": "Trik tiga, restart HP kamu dan update aplikasinya. Lihat, kecepatannya naik lagi, dari merah ke hijau.",
+          "no": 4
+        },
+        {
+          "bg": "0x9d174d",
+          "cta_pill": "FOLLOW BUAT TIPS!",
+          "keywords": [
+            "sekarang",
+            "follow"
+          ],
+          "lines": [
+            "COBA SEKARANG",
+            "FOLLOW BUAT TIPS"
+          ],
+          "narasi": "Gampang kan? Coba sekarang di HP kamu, dan follow buat tips lainnya!",
+          "narration": "Coba sekarang, dan follow buat tips lainnya!",
+          "no": 5
+        }
+      ],
+      "thumbnailText": "HP NGEBUT LAGI",
+      "title": "HP Lemot? 3 Trik Ini Bikin Ngebut Lagi!",
+      "topic": "Cara mempercepat HP Android lemot untuk pemula tanpa aplikasi tambahan."
+    },
+    {
+      "hashtags": "#Produktivitas #Pomodoro #TipsBelajar #Fokus #ManajemenWaktu #Teknologi #TipsProduktif",
+      "hero": {
+        "label": "MENIT",
+        "number": "25"
+      },
+      "hook": "Nggak bisa fokus 5 menit aja? Coba cara 25 menit ini!",
+      "id": "fokus-25-menit",
+      "pills": {
+        "count": 5,
+        "label": "HARI"
+      },
+      "scenes": [
+        {
+          "bg": "0x7f1d1d",
+          "keywords": [
+            "fokus",
+            "25"
+          ],
+          "lines": [
+            "NGGAK BISA",
+            "FOKUS?"
+          ],
+          "narasi": "Nggak bisa fokus lima menit aja? Tenang, kamu nggak sendirian. Jangankan kamu — kursi wapres saja sempat kosong berhari-hari. Ada cara simpel namanya teknik Pomodoro: kerja 25 menit, lalu istirahat 5 menit. Coba cara ini!",
+          "narration": "Nggak bisa fokus lima menit aja? Coba cara 25 menit ini!",
+          "no": 1
+        },
+        {
+          "bg": "0x431407",
+          "keywords": [
+            "distraksi",
+            "nyedot"
+          ],
+          "lines": [
+            "DISTRAKSI",
+            "NYEDOT WAKTUMU"
+          ],
+          "narasi": "Jadi gini, masalahnya itu bukan kamu yang malas. Yang bikin susah fokus itu distraksi — scroll dan notifikasi HP yang diam-diam nyedot waktumu. Rasanya seperti buka HP pagi-pagi, niatnya cek jam, eh malah kebaca berita pejabat dipecat satu, nyusul enam, sembilan, atau lebih. Makanya kita matikan dulu gangguannya.",
+          "narration": "Masalahnya bukan kamu yang malas, tapi distraksi. Scroll dan notifikasi diam-diam nyedot waktu kamu.",
+          "no": 2,
+          "phone": {
+            "callout": {
+              "lines": [
+                "Video baru",
+                "12 mnt lalu"
+              ],
+              "title": "TIKTOK"
+            },
+            "highlight": 1,
+            "rows": [
+              {
+                "app": "Instagram",
+                "color": "#E1306C",
+                "icon": "I",
+                "text": "Suka fotomu",
+                "when": "5 mnt"
+              },
+              {
+                "app": "TikTok",
+                "color": "#0891B2",
+                "icon": "T",
+                "text": "Video baru",
+                "when": "12 mnt"
+              },
+              {
+                "app": "Chat",
+                "color": "#8B5CF6",
+                "icon": "C",
+                "text": "Pesan baru",
+                "when": "baru saja"
+              }
+            ],
+            "title": "NOTIFIKASI"
+          }
+        },
+        {
+          "bg": "0x1e3a8a",
+          "keywords": [
+            "25",
+            "5"
+          ],
+          "lines": [
+            "25 MENIT KERJA",
+            "5 MENIT ISTIRAHAT"
+          ],
+          "narasi": "Caranya begini: pasang timer 25 menit, lalu kerjakan satu tugas saja sampai timer berbunyi. Dua puluh lima menit itu sebentar — lebih sebentar dari pidato yang bilangnya 'sedikit lagi' tapi tidak selesai-selesai. Setelah itu istirahat 5 menit, lalu ulangi.",
+          "narration": "Teknik Pomodoro: kerja 25 menit, istirahat 5 menit. Timer jalan, fokus cuma ke satu kerjaan.",
+          "no": 3,
+          "timer": {
+            "center": "25:00",
+            "sub": "KERJA"
+          }
+        },
+        {
+          "bars": {
+            "labels": [
+              "S1",
+              "S2",
+              "S3",
+              "S4"
+            ],
+            "values": [
+              45,
+              62,
+              82,
+              100
+            ]
+          },
+          "bg": "0x14532d",
+          "checklist": [
+            "Matikan notifikasi",
+            "Siapkan air minum",
+            "Mulai 1 sesi"
+          ],
+          "keywords": [
+            "empat",
+            "naik"
+          ],
+          "lines": [
+            "4 SESI",
+            "PRODUKTIVITAS NAIK"
+          ],
+          "narasi": "Ulangi sampai empat sesi, dan lihat sendiri grafik produktivitasmu naik dari sesi ke sesi. Grafikmu naik terus — tidak seperti rupiah minggu ini yang malah cetak rekor terendah. Sebelum mulai, matikan notifikasi, siapkan air minum, lalu mulai satu sesi dulu saja.",
+          "narration": "Ulang empat sesi, dan lihat grafiknya naik. Matikan notifikasi, siapkan air minum, lalu mulai satu sesi.",
+          "no": 4
+        },
+        {
+          "bg": "0x9d174d",
+          "cta_pill": "KOMEN HASILNYA!",
+          "keywords": [
+            "satu",
+            "hari"
+          ],
+          "lines": [
+            "COBA 1 SESI",
+            "HARI INI"
+          ],
+          "narasi": "Nggak perlu nunggu besok — coba satu sesi hari ini juga, 25 menit saja. Kalau berhasil, komen hasilnya di bawah ya! Lebih cepat dari sidang pemilihan wapres, janji.",
+          "narration": "Coba satu sesi hari ini, dan komen hasilnya!",
+          "no": 5
+        }
+      ],
+      "thumbnailText": "FOKUS 25 MENIT",
+      "title": "Rahasia Fokus 25 Menit, Kerjaan Beres 2x Cepat!",
+      "topic": "Teknik Pomodoro sederhana untuk pemula agar fokus kerja dan belajar tanpa distraksi HP."
+    },
+    {
+      "hashtags": "#TipsKomputer #BateraiLaptop #Produktivitas #Laptop #Teknologi #KerjaCerdas #TipsLaptop",
+      "hero": {
+        "label": "PENGATURAN",
+        "number": "4"
+      },
+      "hook": "Baterai laptop habis di tengah kerja? 4 pengaturan ini bikin awet!",
+      "id": "baterai-laptop-awet",
+      "pills": {
+        "count": 4,
+        "label": "LANGKAH"
+      },
+      "scenes": [
+        {
+          "bg": "0x1e3a8a",
+          "keywords": [
+            "baterai",
+            "boros"
+          ],
+          "lines": [
+            "BATERAI LAPTOP",
+            "BOROS?"
+          ],
+          "narasi": "Baterai laptop kamu boros banget? Baru sejam dipakai, sudah minta colok charger. Tenang, ada empat pengaturan simpel yang bikin baterai awet seharian — dan semuanya gratis.",
+          "narration": "Baterai laptop boros? 4 pengaturan ini bikin awet seharian!",
+          "no": 1
+        },
+        {
+          "bg": "0x7c2d12",
+          "keywords": [
+            "kecerahan",
+            "hemat"
+          ],
+          "lines": [
+            "KECERAHAN",
+            "MODE HEMAT"
+          ],
+          "narasi": "Jadi gini, penyebab baterai boros itu biasanya sepele. Layar terlalu terang, Bluetooth dan WiFi terus nyala walau tidak dipakai. Tiga hal ini diam-diam nyedot daya — seperti lampu kantor yang nyala terus walau semua orang sudah pulang.",
+          "narration": "Penyebab baterai boros: kecerahan layar penuh dan koneksi yang terus nyala.",
+          "no": 2,
+          "phone": {
+            "title": "PENGATURAN",
+            "rows": [
+              {
+                "app": "Kecerahan",
+                "color": "#F59E0B",
+                "icon": "K",
+                "text": "Turun ke 60%",
+                "when": "hemat"
+              },
+              {
+                "app": "Bluetooth",
+                "color": "#3B82F6",
+                "icon": "B",
+                "text": "Matikan bila tidak dipakai",
+                "when": "hemat"
+              },
+              {
+                "app": "WiFi",
+                "color": "#8B5CF6",
+                "icon": "W",
+                "text": "Matikan saat offline",
+                "when": "hemat"
+              }
+            ]
+          }
+        },
+        {
+          "bg": "0x0f766e",
+          "keywords": [
+            "80",
+            "cas"
+          ],
+          "lines": [
+            "CAS SAMPAI",
+            "80% SAJA"
+          ],
+          "narasi": "Nah, trik yang jarang orang tahu: cas laptop sampai 80 persen saja, jangan dipaksa 100 terus. Baterai itu seperti manusia — kalau dipaksa kerja terus tanpa istirahat, cepat capek. Delapan puluh persen itu sudah cukup buat seharian.",
+          "narration": "Cas laptop sampai 80 persen saja, biar baterai awet bertahun-tahun.",
+          "no": 3,
+          "timer": {
+            "center": "80%",
+            "sub": "BATAS CAS"
+          }
+        },
+        {
+          "bg": "0x166534",
+          "keywords": [
+            "awet",
+            "naik"
+          ],
+          "lines": [
+            "4 PENGATURAN",
+            "BATERAI AWET"
+          ],
+          "narasi": "Terapkan empat pengaturan ini, dan lihat sendiri daya tahan bateraimu naik dari sesi ke sesi. Sebelum berangkat, turunkan kecerahan, matikan Bluetooth, dan nyalakan mode hemat daya. Laptop awet, kerjaan pun lancar.",
+          "narration": "Terapkan empat pengaturan ini, dan lihat daya tahan baterai naik.",
+          "no": 4,
+          "bars": {
+            "labels": [
+              "S1",
+              "S2",
+              "S3",
+              "S4"
+            ],
+            "values": [
+              40,
+              60,
+              80,
+              100
+            ]
+          },
+          "checklist": [
+            "Turunkan kecerahan",
+            "Matikan Bluetooth",
+            "Nyalakan mode hemat"
+          ]
+        },
+        {
+          "bg": "0x9d174d",
+          "cta_pill": "COBA HARI INI!",
+          "keywords": [
+            "coba",
+            "awet"
+          ],
+          "lines": [
+            "COBA SEKARANG",
+            "FOLLOW BUAT TIPS"
+          ],
+          "narasi": "Gampang kan? Coba sekarang di laptop kamu, dan follow buat tips lainnya!",
+          "narration": "Coba sekarang, dan follow buat tips lainnya!",
+          "no": 5
+        }
+      ],
+      "thumbnailText": "BATERAI AWET SEHARIAN",
+      "title": "Baterai Laptop Boros? 4 Pengaturan Ini Bikin Awet Seharian!",
+      "topic": "Cara menghemat baterai laptop Windows untuk pemula agar tahan seharian tanpa charger."
+    },
+    {
+      "hashtags": "#TipsKomputer #Screenshot #Laptop #Produktivitas #Teknologi #TipsLaptop #BelajarKomputer",
+      "hero": {
+        "label": "CARA",
+        "number": "3"
+      },
+      "hook": "Mau screenshot di laptop tapi bingung? Ini 3 caranya!",
+      "id": "screenshot-laptop",
+      "pills": {
+        "count": 3,
+        "label": "CARA"
+      },
+      "scenes": [
+        {
+          "bg": "0x0b1e3a",
+          "keywords": [
+            "screenshot",
+            "bingung"
+          ],
+          "lines": [
+            "MAU SCREENSHOT",
+            "DI LAPTOP?"
+          ],
+          "narasi": "Mau screenshot di laptop tapi bingung caranya? Jangan foto layar pakai HP — hasilnya miring dan burem. Ada tiga cara bawaan Windows yang gampang banget, tanpa aplikasi tambahan.",
+          "narration": "Mau screenshot di laptop tapi bingung? Ini 3 caranya!",
+          "no": 1
+        },
+        {
+          "bg": "0x4c1d95",
+          "keywords": [
+            "prtSc",
+            "tombol"
+          ],
+          "lines": [
+            "TEKAN PrtSc",
+            "HASILNYA?"
+          ],
+          "narasi": "Cara pertama, tekan tombol PrtSc di keyboard. Layar langsung tercopy — tinggal tempel di Paint, lalu simpan. Screenshot itu bukti paling jujur — makanya tangkapan layar bisa viral semalam, kamu pasti tahu maksud saya.",
+          "narration": "Cara pertama: tekan tombol PrtSc, lalu tempel di Paint.",
+          "no": 2,
+          "phone": {
+            "title": "HASIL",
+            "rows": [
+              {
+                "app": "Galeri",
+                "color": "#E1306C",
+                "icon": "G",
+                "text": "Screenshot tersimpan",
+                "when": "baru saja"
+              },
+              {
+                "app": "Paint",
+                "color": "#0891B2",
+                "icon": "P",
+                "text": "Tempel lalu simpan",
+                "when": "1 mnt"
+              },
+              {
+                "app": "Chat",
+                "color": "#8B5CF6",
+                "icon": "C",
+                "text": "Kirim ke teman",
+                "when": "baru saja"
+              }
+            ]
+          }
+        },
+        {
+          "bg": "0x1e3a8a",
+          "keywords": [
+            "snipping",
+            "area"
+          ],
+          "lines": [
+            "SNIPPING TOOL",
+            "PILIH AREA"
+          ],
+          "narasi": "Cara kedua, pakai Snipping Tool bawaan Windows. Buka aplikasinya, pilih area yang mau diambil, lalu simpan. Satu klik saja selesai — lebih cepat dari janji yang katanya 'sebentar lagi' tapi tidak datang-datang.",
+          "narration": "Cara kedua: Snipping Tool, pilih area yang mau di-screenshot.",
+          "no": 3,
+          "timer": {
+            "center": "1 KLIK",
+            "sub": "SELESAI"
+          }
+        },
+        {
+          "bg": "0x14532d",
+          "keywords": [
+            "win",
+            "shift"
+          ],
+          "lines": [
+            "Win+Shift+S",
+            "PALING CEPAT"
+          ],
+          "narasi": "Cara ketiga, Win+Shift+S — ini yang paling cepat. Tekan tiga tombol itu, pilih area, dan hasilnya langsung tersimpan. Lihat grafiknya: cara ini paling cepat, tidak seperti antrean yang tidak bergerak-gerak.",
+          "narration": "Cara ketiga, Win+Shift+S, paling cepat. Pilih area, langsung tersimpan.",
+          "no": 4,
+          "bars": {
+            "labels": [
+              "HP",
+              "PrtSc",
+              "Snip",
+              "Win+S"
+            ],
+            "values": [
+              30,
+              60,
+              80,
+              100
+            ]
+          },
+          "checklist": [
+            "Tekan Win+Shift+S",
+            "Pilih area",
+            "Tempel di mana saja"
+          ]
+        },
+        {
+          "bg": "0x9d174d",
+          "cta_pill": "COBA SEKARANG!",
+          "keywords": [
+            "coba",
+            "screenshot"
+          ],
+          "lines": [
+            "COBA SEKARANG",
+            "FOLLOW BUAT TIPS"
+          ],
+          "narasi": "Gampang kan? Coba sekarang di laptop kamu, dan follow buat tips lainnya!",
+          "narration": "Coba sekarang di laptop kamu, dan follow buat tips lainnya!",
+          "no": 5
+        }
+      ],
+      "thumbnailText": "SCREENSHOT 1 KLIK",
+      "title": "Cara Screenshot di Laptop, Gampang Banget Tanpa Aplikasi!",
+      "topic": "Cara screenshot di laptop Windows untuk pemula tanpa aplikasi tambahan."
+    },
+    {
+      "hashtags": "#TipsKomputer #File #Laptop #Produktivitas #Teknologi #Rapi #BelajarKomputer",
+      "hero": {
+        "label": "LANGKAH",
+        "number": "3"
+      },
+      "hook": "Cari file di laptop susahnya setengah mati? Rapikan pakai cara ini!",
+      "id": "file-laptop-berantakan",
+      "pills": {
+        "count": 3,
+        "label": "LANGKAH"
+      },
+      "scenes": [
+        {
+          "bg": "0x7f1d1d",
+          "keywords": [
+            "file",
+            "berantakan"
+          ],
+          "lines": [
+            "FILE BERANTAKAN",
+            "CARI SUSAH?"
+          ],
+          "narasi": "Cari file di laptop susahnya setengah mati? Folder Downloads penuh, nama file acak, yang dicari tidak ketemu-ketemu. Tenang, ada tiga langkah simpel buat merapikannya — dan laptopmu langsung terasa lega.",
+          "narration": "Cari file di laptop susahnya setengah mati? Rapikan pakai cara ini!",
+          "no": 1
+        },
+        {
+          "bg": "0x431407",
+          "keywords": [
+            "folder",
+            "jenis"
+          ],
+          "lines": [
+            "BUAT FOLDER",
+            "PER JENIS"
+          ],
+          "narasi": "Langkah satu, buat folder per jenis — dokumen sendiri, foto sendiri, file kerja sendiri. Folder Downloads itu seperti laci yang isinya semua hal: kalau tidak dipilah, nyari satu kertas saja bisa seharian.",
+          "narration": "Langkah satu: buat folder per jenis, pisahkan dokumen, foto, dan kerja.",
+          "no": 2,
+          "phone": {
+            "title": "FOLDER",
+            "rows": [
+              {
+                "app": "Dokumen",
+                "color": "#3B82F6",
+                "icon": "D",
+                "text": "Surat dan tugas",
+                "when": "rapi"
+              },
+              {
+                "app": "Foto",
+                "color": "#E1306C",
+                "icon": "F",
+                "text": "Foto dan gambar",
+                "when": "rapi"
+              },
+              {
+                "app": "Kerja",
+                "color": "#8B5CF6",
+                "icon": "K",
+                "text": "File kantor",
+                "when": "rapi"
+              }
+            ]
+          }
+        },
+        {
+          "bg": "0x0f766e",
+          "keywords": [
+            "10",
+            "menit"
+          ],
+          "lines": [
+            "10 MENIT",
+            "BERES"
+          ],
+          "narasi": "Langkah dua, hapus file duplikat dan kosongkan Recycle Bin. File duplikat itu seperti janji yang diulang-ulang — isinya sama, tapi makan tempat. Sepuluh menit saja, laptopmu langsung lega.",
+          "narration": "Langkah dua: hapus file duplikat dan kosongkan Recycle Bin. Sepuluh menit beres.",
+          "no": 3,
+          "timer": {
+            "center": "10:00",
+            "sub": "BERES"
+          }
+        },
+        {
+          "bg": "0x14532d",
+          "keywords": [
+            "lega",
+            "naik"
+          ],
+          "lines": [
+            "RUANG KOSONG",
+            "MAKIN LEGA"
+          ],
+          "narasi": "Ulangi tiga langkah ini tiap minggu, dan lihat sendiri ruang kosong laptopmu naik terus. Grafiknya naik — tidak seperti antrean sidang yang tidak jalan-jalan. Sebelum mulai, buat folder per jenis, hapus duplikat, dan kosongkan Recycle Bin.",
+          "narration": "Ulangi tiga langkah ini tiap minggu, dan lihat ruang kosongmu naik.",
+          "no": 4,
+          "bars": {
+            "labels": [
+              "Awal",
+              "L1",
+              "L2",
+              "L3"
+            ],
+            "values": [
+              30,
+              55,
+              80,
+              100
+            ]
+          },
+          "checklist": [
+            "Buat folder per jenis",
+            "Hapus duplikat",
+            "Kosongkan Recycle Bin"
+          ]
+        },
+        {
+          "bg": "0x9d174d",
+          "cta_pill": "RAPIKAN SEKARANG!",
+          "keywords": [
+            "rapi",
+            "sekarang"
+          ],
+          "lines": [
+            "RAPIKAN SEKARANG",
+            "FOLLOW BUAT TIPS"
+          ],
+          "narasi": "Gampang kan? Rapikan sekarang di laptop kamu, dan follow buat tips lainnya!",
+          "narration": "Rapikan sekarang, dan follow buat tips lainnya!",
+          "no": 5
+        }
+      ],
+      "thumbnailText": "LAPTOP RAPI, KERJA CEPAT",
+      "title": "File di Laptop Berantakan? Rapikan Pakai 3 Langkah Ini!",
+      "topic": "Cara merapikan file di laptop Windows untuk pemula agar gampang dicari dan hemat ruang."
+    }
+  ],
+  "voice": "id-ID-ArdiNeural"
+}

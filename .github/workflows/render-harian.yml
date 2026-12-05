@@ -15,6 +15,10 @@ name: Render Harian v9 Motion Grafik
 #     HeyGen gagal setelah 3 percobaan, run GAGAL dengan jelas + Telegram.
 #     Butuh Secret repo HEYGEN_API_KEY (lihat bawah). Tidak perlu lagi
 #     mengunggah file audio narasi manual ke repo.
+#   - FALLBACK GRATIS (5 Des 2026): bila HeyGen gagal (mis. 402 saldo
+#     habis), narasi otomatis coba Fish Audio (model s3-pro-free, voice
+#     model clone user) — suaranya tetap clone user. Butuh Secret repo
+#     FISH_API_KEY + FISH_VOICE_ID (lihat panduan-v9.md bagian Fish Audio).
 #   - Durasi tiap scene = durasi narasi aslinya (diukur ffprobe).
 #   - MP4 diunggah sebagai Artifact, Telegram memberi tahu kalau selesai.
 #   - Kalau antrean habis, run berhenti dengan sukses + Telegram "antrean habis".
@@ -171,10 +175,24 @@ jobs:
                    clone ini — TIDAK ADA fallback ke suara lain; kalau HeyGen
                    gagal setelah 3 percobaan, run GAGAL dengan jelas.
                    Butuh Secret repo HEYGEN_API_KEY (API key dari platform.heygen.com).
+                 * FALLBACK GRATIS (5 Des 2026, NARRATION_BACKEND tetap heygen):
+                   bila HeyGen gagal (mis. 402 saldo API $0), narasi otomatis
+                   coba Fish Audio (POST api.fish.audio/v1/tts, model header
+                   s3-pro-free, voice model clone user via reference_id dari
+                   env FISH_VOICE_ID) — suaranya tetap clone user, bukan suara
+                   lain. Bila Fish juga gagal, run GAGAL dengan jelas.
+                   Butuh Secret repo FISH_API_KEY + FISH_VOICE_ID (lihat
+                   panduan-v9.md bagian Fish Audio). NARRATION_BACKEND=fish
+                   memaksa langsung Fish Audio tanpa mencoba HeyGen dulu.
                  * SAMPEL LOKAL SAJA (NARRATION_BACKEND=gtts): Google Translate
                    TTS id-ID, suara PEREMPUAN. Hanya karena API HeyGen diblokir
                    dari VM sandbox; sampel membuktikan naskah + timing + musik
                    + SFX, BUKAN suara final.
+                 * RENDER LOKAL DENGAN MP3 MANUAL (NARRATION_BACKEND=file,
+                   NARRATION_FILES_DIR=folder berisi narasi-scene1..5.mp3):
+                   pakai narasi suara clone yang dibuat lewat TTS website
+                   HeyGen (kuota gratis 7 menit). Dipakai 5 Des 2026 untuk
+                   HP Lemot karena API HeyGen 402 (saldo $0).
             3. Buat musik synth + SFX per scene (gain SEDANG, terkalibrasi v7
                final 4 Des 2026: ding/pop sine volume 2.0/1.3, notification
                2.0/2.0, whoosh 0.4, typing 0.5, click 0.6 — user mengeluh SFX
@@ -214,10 +232,27 @@ jobs:
           # Indonesia) — suara default SEMUA video Kantor 3D (keputusan user
           # 4 Des 2026). API key dibaca dari env HEYGEN_API_KEY (di workflow:
           # Secret repo HEYGEN_API_KEY) — JANGAN tulis nilai key di file ini.
+          # FALLBACK GRATIS (5 Des 2026): bila HeyGen gagal (mis. 402 saldo
+          # habis), narasi otomatis coba Fish Audio (model s3-pro-free) dengan
+          # voice model clone user yang sama (env FISH_VOICE_ID, Secret repo
+          # FISH_VOICE_ID; key di env FISH_API_KEY / Secret FISH_API_KEY).
+          # Bila Fish juga gagal, run GAGAL dengan jelas — TIDAK ADA fallback
+          # ke suara lain (mis. Edge TTS Bimo).
           HEYGEN_VOICE_ID = os.environ.get(
               "HEYGEN_VOICE_ID", "f12353e42b824f45983f208fd876815b").strip()
           HEYGEN_API_KEY = os.environ.get("HEYGEN_API_KEY", "").strip()
           HEYGEN_MODEL = os.environ.get("HEYGEN_MODEL", "heygen-voice-1-turbo").strip()
+          HEYGEN_API_URL = os.environ.get(
+              "HEYGEN_API_URL", "https://api.heygen.com/v3/models/audio/tts").strip()
+          FISH_API_KEY = os.environ.get("FISH_API_KEY", "").strip()
+          FISH_VOICE_ID = os.environ.get("FISH_VOICE_ID", "").strip()
+          FISH_MODEL = os.environ.get("FISH_MODEL", "s3-pro-free").strip()
+          FISH_API_URL = os.environ.get(
+              "FISH_API_URL", "https://api.fish.audio/v1/tts").strip()
+          FISH_TIMEOUT = int(os.environ.get("FISH_TIMEOUT", "120"))
+          # Sekali HeyGen gagal dalam satu run, scene berikutnya langsung ke
+          # Fish (jangan buang 3 percobaan lagi per scene).
+          _HEYGEN_DEAD = False
           NARRATION_BACKEND = os.environ.get("NARRATION_BACKEND", "heygen").strip().lower()
           GTTS_URL = ("https://translate.google.com/translate_tts"
                       "?ie=UTF-8&tl=id-ID&client=tw-ob&q={q}")
@@ -536,7 +571,7 @@ jobs:
               for attempt in range(1, 4):
                   try:
                       req = urllib.request.Request(
-                          "https://api.heygen.com/v3/models/audio/tts",
+                          HEYGEN_API_URL,
                           data=payload, method="POST")
                       req.add_header("Content-Type", "application/json")
                       req.add_header("X-Api-Key", HEYGEN_API_KEY)
@@ -578,13 +613,127 @@ jobs:
                                f"(teks: {text[:60]})")
           
           
+          def make_narration_fish(text, out_path):
+              """Narasi suara clone Fish Audio — FALLBACK GRATIS bila HeyGen gagal
+              (mis. 402 saldo API habis). POST {FISH_API_URL} (default
+              https://api.fish.audio/v1/tts), auth Bearer dari env FISH_API_KEY,
+              model dipilih lewat header `model` (default s3-pro-free, model S3
+              Pro gratis), voice model clone user lewat body `reference_id`
+              (env FISH_VOICE_ID — WAJIB, supaya suaranya tetap clone user, bukan
+              suara default Fish). Respons sukses = stream byte audio MP3
+              (bukan JSON); respons gagal = JSON berisi detail error.
+              JANGAN pakai model s2.1-pro-free — dimatikan 30 Nov 2026 dan
+              request-nya ditagih sebagai s2.1-pro berbayar. Jangan kirim header
+              `latency` untuk model gratis. Return (backend, durasi).
+              Gagal lantang setelah 3 percobaan; TIDAK ADA fallback ke suara lain."""
+              if not FISH_API_KEY:
+                  raise SystemExit("GAGAL narasi Fish Audio: FISH_API_KEY tidak diisi "
+                                   "(tambah Secret FISH_API_KEY di repo GitHub)")
+              if not FISH_VOICE_ID:
+                  raise SystemExit("GAGAL narasi Fish Audio: FISH_VOICE_ID tidak diisi "
+                                   "(buat voice model clone dari fish-reference.wav, "
+                                   "lalu tambah Secret FISH_VOICE_ID di repo GitHub)")
+              spoken = speak_text(text)
+              payload = json.dumps({"text": spoken, "reference_id": FISH_VOICE_ID,
+                                    "format": "mp3"}).encode("utf-8")
+              last_err = None
+              for attempt in range(1, 4):
+                  try:
+                      req = urllib.request.Request(
+                          FISH_API_URL, data=payload, method="POST")
+                      req.add_header("Content-Type", "application/json")
+                      req.add_header("Authorization", f"Bearer {FISH_API_KEY}")
+                      req.add_header("model", FISH_MODEL)
+                      try:
+                          with urllib.request.urlopen(req, timeout=FISH_TIMEOUT) as r:
+                              body = r.read()
+                              ctype = r.headers.get("Content-Type", "")
+                      except urllib.error.HTTPError as e:
+                          err_body = e.read()
+                          try:
+                              data = json.loads(err_body.decode("utf-8"))
+                              msg = (data.get("detail") or data.get("error")
+                                     or data.get("message") or str(data))
+                          except Exception:  # noqa: BLE001
+                              msg = err_body[:200].decode("utf-8", "replace")
+                          raise ValueError(f"HTTP {e.code}: {msg}"[:300])
+                      if "application/json" in ctype:
+                          try:
+                              data = json.loads(body.decode("utf-8"))
+                              msg = (data.get("detail") or data.get("error")
+                                     or data.get("message") or str(data))
+                          except Exception:  # noqa: BLE001
+                              msg = body[:200].decode("utf-8", "replace")
+                          raise ValueError(f"respons JSON (bukan audio): {msg}"[:300])
+                      if len(body) < 1000:
+                          raise ValueError(f"audio terlalu kecil ({len(body)} byte)")
+                      with open(out_path, "wb") as f:
+                          f.write(body)
+                      d = ffprobe_duration(out_path)
+                      if d > 0:
+                          print(f"narasi OK via fish-clone ({d:.2f}s): {out_path}", flush=True)
+                          return ("fish-clone", d)
+                      raise ValueError("durasi audio 0")
+                  except SystemExit:
+                      raise
+                  except Exception as e:  # noqa: BLE001
+                      last_err = e
+                      print(f"fish percobaan {attempt} gagal: {e}", flush=True)
+                      time.sleep(5)
+              raise SystemExit(f"GAGAL membuat narasi Fish Audio setelah 3 percobaan: {last_err} "
+                               f"(teks: {text[:60]})")
+          
+          
+          def make_narration_file(text, out_path):
+              """Pakai file MP3 narasi yang sudah dibuat manual (mis. lewat TTS website
+              HeyGen memakai kuota gratis). Sumber: env NARRATION_FILES_DIR, nama file
+              sama dengan out_path (narasi-sceneN.mp3). Return (backend, durasi).
+              Suaranya tetap clone HeyGen 'Suara Saya' — hanya jalurnya yang manual.
+              Gagal lantang bila file sumber tidak ada."""
+              src_dir = os.environ.get("NARRATION_FILES_DIR", "").strip()
+              if not src_dir:
+                  raise SystemExit("GAGAL narasi file: env NARRATION_FILES_DIR tidak diisi "
+                                   "(isi folder berisi narasi-scene1..5.mp3)")
+              src = os.path.join(src_dir, os.path.basename(out_path))
+              if not os.path.exists(src):
+                  raise SystemExit(f"GAGAL narasi file: {src} tidak ditemukan")
+              shutil.copyfile(src, out_path)
+              d = ffprobe_duration(out_path)
+              if d > 0:
+                  print(f"narasi OK via file ({d:.2f}s): {out_path}", flush=True)
+                  return ("heygen-clone-file", d)
+              raise SystemExit(f"GAGAL narasi file: durasi 0 untuk {src}")
+          
+          
           def make_narration(text, out_path):
               """Buat file audio narasi. Return (backend, durasi_detik).
               Default: suara clone HeyGen (HEYGEN_VOICE_ID). gtts HANYA untuk
-              sampel lokal. TIDAK ADA fallback ke suara lain."""
+              sampel lokal. file: pakai MP3 yang sudah dibuat manual (website
+              HeyGen, kuota gratis) dari NARRATION_FILES_DIR. fish: langsung
+              Fish Audio (model s3-pro-free, voice model clone user).
+              URUTAN FALLBACK (default heygen): file tidak dipakai di sini —
+              HeyGen dulu; bila HeyGen gagal (mis. 402 saldo habis), otomatis
+              coba Fish Audio (suara clone juga); bila Fish juga gagal, run
+              GAGAL dengan jelas. TIDAK ADA fallback ke suara lain."""
+              global _HEYGEN_DEAD
               if NARRATION_BACKEND == "gtts":
                   return make_narration_gtts(text, out_path)
-              return make_narration_heygen(text, out_path)
+              if NARRATION_BACKEND == "file":
+                  return make_narration_file(text, out_path)
+              if NARRATION_BACKEND == "fish":
+                  return make_narration_fish(text, out_path)
+              if _HEYGEN_DEAD:
+                  return make_narration_fish(text, out_path)
+              try:
+                  return make_narration_heygen(text, out_path)
+              except SystemExit as e:
+                  _HEYGEN_DEAD = True
+                  if not FISH_API_KEY:
+                      print("  heygen gagal dan FISH_API_KEY tidak diisi — "
+                            "tidak ada fallback Fish Audio", flush=True)
+                      raise
+                  print(f"  heygen gagal — coba fallback Fish Audio: {e}", flush=True)
+                  return make_narration_fish(text, out_path)
           
           
           # ---------------------------------------------------------------- SFX (gain SEDANG, terkalibrasi v7 final)
@@ -1926,6 +2075,8 @@ jobs:
           NARRATION_BACKEND: heygen
           HEYGEN_VOICE_ID: f12353e42b824f45983f208fd876815b
           HEYGEN_API_KEY: ${{ secrets.HEYGEN_API_KEY }}
+          FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
+          FISH_VOICE_ID: ${{ secrets.FISH_VOICE_ID }}
         run: |
           if [ ! -f videos.json ]; then
             echo "videos.json tidak ada di repo! Unggah dulu ke root repo."

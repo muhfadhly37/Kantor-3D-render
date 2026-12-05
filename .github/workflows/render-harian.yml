@@ -56,6 +56,18 @@ name: Render Harian v9 Motion Grafik
 #   - Musik synth latar + SFX sedang di bawah narasi (ding, whoosh,
 #     typing, click, notification) — gain terkalibrasi v7 final 4 Des
 #     2026; narasi tetap paling depan.
+#   - NARASI MENJELASKAN (5 Des 2026): teks TTS = scene["narasi"]
+#     (penjelasan dengan kalimat sendiri, gaya guru mengajar pemula),
+#     bukan lagi membaca teks layar. Teks di layar (headline +
+#     caption + keywords) tetap pendek. Tiap kata caption muncul
+#     tepat saat diucapkan — faster-whisper tiny (language id)
+#     alignment; gagal -> estimasi + log LANTANG (lihat result.env
+#     ALIGNMENT=whisper/estimated/mixed).
+#   - MUSIK + SFX BERVARIASI (5 Des 2026): 4 varian musik (progresi
+#     akor/tempo/pola arpeggio beda, dipilih dari id video — stabil
+#     tiap render ulang, beda antar video); tiap jenis SFX punya
+#     3 varian (beda pitch/durasi, dipilih per scene, gain +-15%).
+#     Kalibrasi level TIDAK berubah (musik 0.3, SFX sedang, limiter).
 #   - Encode 1080x1920, 60fps, H.264 + AAC (HyperFrames).
 #
 # APA YANG TETAP MANUAL / BATAS JUJUR:
@@ -143,6 +155,17 @@ jobs:
       - name: Pasang numpy + Pillow (kebutuhan builder v9)
         run: python3 -m pip install --break-system-packages numpy pillow
 
+      - name: Pasang faster-whisper (alignment kata narasi)
+        run: |
+          ok=0
+          for i in 1 2; do
+            if python3 -m pip install --break-system-packages faster-whisper; then ok=1; break; fi
+            echo "pip install faster-whisper gagal, coba lagi ($i/2)"; sleep 10
+          done
+          if [ "$ok" != 1 ]; then
+            echo "PERINGATAN: faster-whisper gagal dipasang — builder akan fallback ke estimasi kata (log lantang), sinkron tidak terjamin"
+          fi
+
       - name: Tulis skrip builder v9
         run: |
           cat > build-hyperframes-v9.py <<'PYEOF'
@@ -166,7 +189,15 @@ jobs:
           
           Alur (sama seperti v4-v8):
             1. Baca videos.json, pilih video berikutnya yang belum ada di state.json.
-            2. Buat narasi per scene; durasi scene = durasi narasi.
+            2. Buat narasi per scene; durasi scene = durasi narasi. Teks TTS =
+               scene["narasi"] (PENJELASAN dengan kalimat sendiri, gaya guru
+               mengajar pemula — perbaikan 5 Des 2026 atas keluhan user
+               "narator seperti hanya membaca teks") bila ada, fallback ke
+               scene["narration"] (teks layar pendek). Teks di layar (headline
+               + caption kata demi kata + keywords) tetap dari field lama,
+               pendek seperti sekarang. Tiap kata caption muncul tepat saat
+               diucapkan (faster-whisper tiny, language id, forced alignment;
+               gagal -> estimasi rata + log LANTANG).
                JALUR NARASI — JANGAN TERTUKAR:
                  * WORKFLOW GitHub Actions (default, env NARRATION_BACKEND tidak
                    diisi): HeyGen Voice API, suara clone user "Suara Saya"
@@ -197,6 +228,37 @@ jobs:
                final 4 Des 2026: ding/pop sine volume 2.0/1.3, notification
                2.0/2.0, whoosh 0.4, typing 0.5, click 0.6 — user mengeluh SFX
                v7 "terlalu kuat" saat gain 6.0, jadi JANGAN dinaikkan lagi).
+               Musik: 4 varian (progresi akor, tempo, pola arpeggio berbeda),
+               dipilih deterministik dari seed = id video (stabil tiap render
+               ulang video yang sama, beda antar video). SFX: tiap jenis
+               (whoosh/ding/typing/click/notification/pop) punya 3 varian
+               (beda pitch/durasi), dipilih acak per scene dengan seed =
+               video+scene, gain bervariasi +-15% — tetap dalam kalibrasi
+               (SFX terdengar tapi tidak kuat, limiter aktif).
+               REVISI 5 Des 2026 (keluhan "klung"): palet ding/notification
+               lama adalah bell dua-sine panjang (ding 2 sine 0,9-1,0 dtk
+               gain 2,0/1,3; notification 2 sine 0,5 dtk gain 2,0) — itulah
+               bunyi "klung" metalik yang kuat dan mengganggu. Palet baru =
+               SFX standar video motion grafik: soft pop (satu sine pendek,
+               decay cepat), whoosh halus (noise sweep terfilter), soft
+               click/tick (noise pendek). TANPA bell metalik, tanpa ringing
+               panjang, tanpa attack keras. Gain tonal baru 1,15-1,4
+               (puncak blip ~-15 dB — terdengar di mix tapi di bawah bell
+               lama, jauh di bawah 0 dB); whoosh 0,28-0,3; click 0,4-0,45;
+               typing 0,35-0,4.
+               PILIHAN MUSIK/SFX DARI KANTOR 3D (5 Des 2026, field di videos.json):
+               * "music": "<nama varian>" — paksa satu dari 4 varian synth
+                 (am-f-c-g, dm-bb-f-c, em-c-g-d, am-g-f-e) untuk video ini, bukan
+                 varian deterministik dari id video. Nama tidak dikenal -> log
+                 lantang + kembali ke varian dari id.
+               * "music_file": "musik/<file>.mp3" — file MP3 lokal (track gratis
+                 yang diunduh user dari Pixabay/Mixkit/Incompetech, atau unggahan
+                 dari kantor 3D, diletakkan di folder musik/ di repo). File
+                 dipotong/di-loop ke durasi video + dinormalisasi -16 LUFS.
+                 File tidak ada / gagal -> log LANTANG + jatuh ke musik synth.
+               * "sfx_style": "lembut" (default) / "ceria" (gain x1,15) /
+                 "minimal" (gain x0,7 + tanpa event notification). Nama tidak
+                 dikenal -> log lantang + pakai "lembut".
             4. Hasilkan proyek HyperFrames v9 (index.html + compositions/ + assets/)
                lalu jalankan `check`, `snapshot --review`, dan `render` via CLI.
             5. Verifikasi output.mp4 (ffprobe + decode penuh), update state.json,
@@ -224,6 +286,7 @@ jobs:
           import urllib.error
           import urllib.parse
           import urllib.request
+          import zlib
           
           import numpy as np
           from PIL import Image, ImageFont
@@ -482,6 +545,15 @@ jobs:
               return text.split()
           
           
+          def narration_text(scene):
+              """Teks untuk TTS: scene["narasi"] (penjelasan dengan kalimat
+              sendiri, gaya guru mengajar pemula — perbaikan 5 Des 2026 atas
+              keluhan user "narator seperti hanya membaca teks") bila ada;
+              fallback ke scene["narration"] (teks layar pendek). Teks di
+              layar TIDAK berubah: headline + caption tetap dari field lama."""
+              return scene.get("narasi") or scene["narration"]
+          
+          
           def gtts_split_chunks(text, max_len=GTTS_MAX_CHUNK):
               parts = re.split(r"(?<=[.!?…])\s+", text.strip())
               chunks = []
@@ -736,19 +808,405 @@ jobs:
                   return make_narration_fish(text, out_path)
           
           
+          # ---------------------------------------------------------------- alignment kata
+          # Sinkronisasi kata-demi-kata (5 Des 2026, atas keluhan user "narasi
+          # tidak sinkron dengan teks di layar"): waktu tiap kata caption
+          # diambil dari ucapan narasi ASLINYA via faster-whisper tiny
+          # (language id, word_timestamps=True) — pola yang sama seperti
+          # remotion-kantor-3d/tools/queue-build.py (terbukti 5/5 scene).
+          # Kata caption (scene["narration"], teks layar pendek) dipadankan
+          # ke kata ucapan (scene["narasi"], penjelasan) dalam DUA pass:
+          # (1) cocok persis saja, jalan maju; (2) cocok longgar
+          # (awalan/akhiran / Levenshtein <= 1, <= 2 bila awalan sama) HANYA
+          # di jendela antara dua kata yang sudah cocok — supaya satu
+          # kecocokan longgar yang salah tidak melompatkan pointer melewati
+          # semua kata berikutnya (bug 5 Des 2026: scene 2 HP Lemot 1/17
+          # cocok, 10 kata menumpuk di akhir scene). Angka -> kata bilangan;
+          # kata yang tidak cocok diinterpolasi dari tetangganya. Bila whisper
+          # tidak tersedia atau 0 kata cocok: fallback estimasi rata + log
+          # LANTANG (bukan diam).
+          _WHISPER_MODEL = None
+          
+          
+          def load_audio_16k(path):
+              """Decode MP3 -> PCM float32 mono 16kHz (numpy) via ffmpeg.
+              Menghindari decode_audio faster-whisper yang memakai av (bug
+              av 19.0.2 vs faster-whisper 1.2.1: metadata_errors)."""
+              import numpy as np
+              raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path,
+                                    "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+                                   capture_output=True, check=True).stdout
+              return np.frombuffer(raw, dtype=np.float32)
+          
+          
+          def _whisper_cache_exists():
+              """True bila model tiny sudah ada di cache HF lokal — kalau ada,
+              load offline (tanpa cek jaringan ke huggingface.co yang di
+              sandbox kadang menggantung)."""
+              bases = []
+              if os.environ.get("HF_HOME"):
+                  bases.append(os.path.join(os.environ["HF_HOME"], "hub"))
+              bases.append(os.path.expanduser("~/.cache/huggingface/hub"))
+              for b in bases:
+                  if os.path.isdir(os.path.join(b, "models--Systran--faster-whisper-tiny")):
+                      return True
+              return False
+          
+          
+          def _whisper_words_inprocess(mp3_path):
+              """Transcribe in-process (dipakai di GitHub Actions setelah
+              `pip install faster-whisper`). Model di-cache antar scene
+              (1 load per run). Load dibatasi alarm 300 dtk supaya gantungan
+              jaringan tidak menggantung run selamanya."""
+              global _WHISPER_MODEL
+              from faster_whisper import WhisperModel
+              import signal
+          
+              def _timeout(_signum, _frame):
+                  raise TimeoutError("load/transcribe whisper timeout")
+          
+              old = signal.signal(signal.SIGALRM, _timeout)
+              try:
+                  signal.alarm(300)
+                  if _WHISPER_MODEL is None:
+                      if _whisper_cache_exists():
+                          os.environ["HF_HUB_OFFLINE"] = "1"
+                      _WHISPER_MODEL = WhisperModel("tiny", device="cpu",
+                                                    compute_type="int8")
+                  audio = load_audio_16k(mp3_path)
+                  segs, _info = _WHISPER_MODEL.transcribe(
+                      audio, language="id", word_timestamps=True)
+                  words = []
+                  for s in segs:
+                      for w in (s.words or []):
+                          words.append({"w": w.word.strip(),
+                                        "start": round(w.start, 3),
+                                        "end": round(w.end, 3)})
+              finally:
+                  signal.alarm(0)
+                  signal.signal(signal.SIGALRM, old)
+              return words or None
+          
+          
+          # Helper untuk jalur venv (sandbox lokal: system python tidak punya
+          # faster-whisper, tapi ~/.fw-venv punya). Dijalankan lewat
+          # `~/.fw-venv/bin/python -c <kode> <mp3>`; mencetak JSON list kata.
+          _VENV_WHISPER_CODE = r'''
+          import json, subprocess, sys
+          import numpy as np
+          from faster_whisper import WhisperModel
+          raw = subprocess.run(["ffmpeg", "-v", "error", "-i", sys.argv[1],
+                                "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+                               capture_output=True, check=True).stdout
+          audio = np.frombuffer(raw, dtype=np.float32)
+          model = WhisperModel("tiny", device="cpu", compute_type="int8")
+          segs, _ = model.transcribe(audio, language="id", word_timestamps=True)
+          out = []
+          for s in segs:
+              for w in (s.words or []):
+                  out.append({"w": w.word.strip(), "start": round(w.start, 3),
+                              "end": round(w.end, 3)})
+          print(json.dumps(out))
+          '''
+          
+          
+          def whisper_words(mp3_path):
+              """Return [{'w','start','end'}] dari faster-whisper tiny (id).
+              Coba import langsung dulu (GitHub Actions: pip install
+              faster-whisper di workflow); kalau tidak ada, pakai venv
+              ~/.fw-venv (sandbox lokal). None bila keduanya gagal."""
+              try:
+                  w = _whisper_words_inprocess(mp3_path)
+                  if w:
+                      return w
+              except Exception as e:  # noqa: BLE001
+                  print(f"  whisper in-process gagal ({e}) — coba venv ~/.fw-venv",
+                        flush=True)
+              venv_py = os.path.expanduser("~/.fw-venv/bin/python")
+              if os.path.exists(venv_py):
+                  try:
+                      env = dict(os.environ)
+                      if _whisper_cache_exists():
+                          env["HF_HUB_OFFLINE"] = "1"
+                      r = subprocess.run(
+                          [venv_py, "-c", _VENV_WHISPER_CODE, mp3_path],
+                          capture_output=True, text=True, timeout=300, env=env)
+                      if r.returncode == 0 and r.stdout.strip():
+                          w = json.loads(r.stdout)
+                          if w:
+                              return w
+                      print(f"  whisper venv gagal (rc={r.returncode}): "
+                            f"{r.stderr[-300:]}", flush=True)
+                  except Exception as e:  # noqa: BLE001
+                      print(f"  whisper venv gagal ({e})", flush=True)
+              return None
+          
+          
+          _ID_ONES = ["nol", "satu", "dua", "tiga", "empat", "lima", "enam",
+                      "tujuh", "delapan", "sembilan", "sepuluh", "sebelas"]
+          
+          
+          def _id_number_words(n):
+              """Angka 0-100 -> kata bilangan Indonesia (untuk pencocokan:
+              kata caption '25' vs ucapan 'dua puluh lima')."""
+              if 0 <= n < 12:
+                  return [_ID_ONES[n]]
+              if n < 20:
+                  return [_ID_ONES[n - 10], "belas"]
+              if n < 100:
+                  tens, ones = divmod(n, 10)
+                  out = [_ID_ONES[tens], "puluh"]
+                  if ones:
+                      out.append(_ID_ONES[ones])
+                  return out
+              if n == 100:
+                  return ["seratus"]
+              return [str(n)]
+          
+          
+          def _match_tokens(display_word):
+              """Token ucapan untuk satu kata caption: speak_text (Ctrl+C ->
+              'Kontrol C') + angka -> kata bilangan. Return list token
+              ternormalisasi."""
+              toks = []
+              for t in speak_text(display_word).split():
+                  if t.isdigit() and len(t) <= 3:
+                      toks.extend(_id_number_words(int(t)))
+                  else:
+                      toks.append(t)
+              return [_norm_word(t) for t in toks if _norm_word(t)]
+          
+          
+          def _levenshtein(a, b):
+              if a == b:
+                  return 0
+              if not a:
+                  return len(b)
+              if not b:
+                  return len(a)
+              prev = list(range(len(b) + 1))
+              for i, ca in enumerate(a, 1):
+                  cur = [i]
+                  for j, cb in enumerate(b, 1):
+                      cur.append(min(prev[j] + 1, cur[j - 1] + 1,
+                                     prev[j - 1] + (0 if ca == cb else 1)))
+                  prev = cur
+              return prev[-1]
+          
+          
+          def _loose_match(a, b):
+              """Cocok longgar untuk pass 2 (sudah dibatasi jendela antar kata
+              yang cocok persis, jadi tidak bisa melompat jauh): sama persis,
+              awalan/akhiran, Levenshtein <= 1, atau <= 2 bila awalan 2 huruf
+              sama dan kata terpanjang >= 5 huruf. Tahan salah-dengar tiny
+              model (lemot->lumat, trik->tric, cache->cash)."""
+              if not a or not b:
+                  return False
+              if a == b:
+                  return True
+              if len(a) >= 3 and len(b) >= 3:
+                  if a.startswith(b) or b.startswith(a):
+                      return True
+                  if a.endswith(b) or b.endswith(a):
+                      return True
+              if len(a) >= 4 and len(b) >= 4:
+                  d = _levenshtein(a, b)
+                  if d <= 1:
+                      return True
+                  if d <= 2 and max(len(a), len(b)) >= 5 and a[:2] == b[:2]:
+                      return True
+              return False
+          
+          
+          def caption_word_times(scene, mp3_path, dur):
+              """Waktu tiap kata caption (scene["narration"]) dari ucapan
+              narasi aslinya (scene["narasi"] / fallback). Return
+              (times, method) — method 'whisper' atau 'estimated'.
+              Bila alignment gagal: fallback estimasi rata + log LANTANG."""
+              words = display_words(scene["narration"])
+              n = len(words)
+              uniform = [0.15 + i * (dur - 0.3) / max(1, n) for i in range(n)]
+              whisper = whisper_words(mp3_path)
+              if not whisper:
+                  print(f"  !!! ALIGNMENT GAGAL scene {scene['no']}: "
+                        f"faster-whisper tidak tersedia/gagal — kata caption "
+                        f"pakai ESTIMASI rata (sinkron tidak terjamin)", flush=True)
+                  return uniform, "estimated"
+              tokens = [_match_tokens(w) for w in words]
+              wnorm = [_norm_word(w["w"]) for w in whisper]
+              wstart = [w["start"] for w in whisper]
+              times = [None] * n
+              widx = [None] * n
+              matched = 0
+              # Pass 1 — cocok PERSIS saja, jalan maju (hampir tidak ada
+              # false positive, jadi pointer tidak bisa melompat jauh).
+              ptr = 0
+              for i, toks in enumerate(tokens):
+                  if not toks:
+                      continue
+                  for j in range(ptr, len(whisper)):
+                      if wnorm[j] == toks[0]:
+                          times[i] = wstart[j]
+                          widx[i] = j
+                          ptr = j + 1
+                          matched += 1
+                          break
+              # Pass 2 — cocok longgar, TAPI hanya di jendela antara dua kata
+              # yang sudah cocok (sebelum/sesudahnya). Ini mencegah satu
+              # kecocokan longgar yang salah (mis. caption "Kenapa" cocok ke
+              # ucapan "kenal" di ujung audio) melompatkan pointer melewati
+              # semua kata berikutnya — bug yang sempat membuat scene 2 hanya
+              # 1/17 cocok dan 10 kata menumpuk di akhir scene.
+              for i, toks in enumerate(tokens):
+                  if times[i] is not None or not toks:
+                      continue
+                  prev_j = -1
+                  for k in range(i - 1, -1, -1):
+                      if widx[k] is not None:
+                          prev_j = widx[k]
+                          break
+                  next_j = len(whisper)
+                  for k in range(i + 1, n):
+                      if widx[k] is not None:
+                          next_j = widx[k]
+                          break
+                  for j in range(prev_j + 1, next_j):
+                      if _loose_match(wnorm[j], toks[0]):
+                          times[i] = wstart[j]
+                          widx[i] = j
+                          matched += 1
+                          break
+              if matched == 0:
+                  print(f"  !!! ALIGNMENT GAGAL scene {scene['no']}: 0/{n} kata "
+                        f"caption cocok dengan ucapan — pakai ESTIMASI rata",
+                        flush=True)
+                  return uniform, "estimated"
+              # Interpolasi kata yang tidak cocok dari tetangga terdekat.
+              known = [i for i, t in enumerate(times) if t is not None]
+              for i in range(n):
+                  if times[i] is not None:
+                      continue
+                  prev = [k for k in known if k < i]
+                  nxt = [k for k in known if k > i]
+                  if prev and nxt:
+                      a, b = prev[-1], nxt[0]
+                      times[i] = times[a] + (times[b] - times[a]) * (i - a) / (b - a)
+                  elif prev:
+                      times[i] = times[prev[-1]] + 0.25 * (i - prev[-1])
+                  elif nxt:
+                      times[i] = max(0.05, times[nxt[0]] - 0.25 * (nxt[0] - i))
+                  else:
+                      times[i] = uniform[i]
+              # Rapikan: naik monoton, di dalam [0.05, dur-0.15].
+              out = []
+              last = 0.05
+              for t in times:
+                  t = min(max(t, last), dur - 0.15)
+                  out.append(round(t, 3))
+                  last = t + 0.05
+              print(f"  alignment scene {scene['no']}: {matched}/{n} kata caption "
+                    f"cocok (whisper) — kata tampil saat diucapkan", flush=True)
+              return out, "whisper"
+          
+          
           # ---------------------------------------------------------------- SFX (gain SEDANG, terkalibrasi v7 final)
-          def make_sfx(scene_no, dur, events, out_path):
+          # Palet SFX standar video motion grafik (revisi 5 Des 2026, atas
+          # keluhan user "bunyi klung yang kuat sangat mengganggu"):
+          # - soft pop: SATU sine pendek (0,07-0,08 dtk), decay cepat.
+          # - ding (highlight kata kunci): SATU sine pendek (0,10-0,12 dtk),
+          #   BUKAN bell dua-sine 1 dtk seperti sebelumnya.
+          # - notification: DUA blip pendek (0,08 dtk, jeda 120 md), BUKAN
+          #   chime dua-sine 0,5 dtk seperti sebelumnya.
+          # - whoosh: noise sweep terfilter (bandpass), fade in/out halus.
+          # - click/typing: noise pendek terfilter (highpass/lowpass).
+          # Yang DIHAPUS: bell metalik dua-sine panjang (ding lama: 2 sine
+          # 0,9-1,0 dtk gain 2,0/1,3; notification lama: 2 sine 0,5 dtk
+          # gain 2,0) — dua partial sine yang berdering ~1 detik itulah
+          # "klung". Gain baru (pop/ding 1,25-1,4; notification 1,15-1,2)
+          # dipilih supaya blip TETAP terdengar di mix (sine lavfi
+          # amplitudo ~1/8, jadi puncak blip ~-15 dB — di bawah bell lama
+          # ~-12 dB, jauh di bawah 0 dB) tapi decay-nya pendek, jadi tidak
+          # ada ringing. Whoosh/click/typing noise 0,28-0,45 (tetap).
+          # Pool varian: tiap jenis punya 3 varian (beda pitch/durasi).
+          # Dipilih per event dengan RNG berseri dari "video-scene"
+          # (deterministik: stabil tiap render ulang video yang sama, beda
+          # antar video/scene); gain bervariasi +-15% dari kalibrasi dasar.
+          # Batas kalibrasi TETAP: SFX terdengar tapi TIDAK kuat (hanya
+          # ~+0.5 sampai +3 dB di momennya, tanpa peak 0 dB, limiter aktif).
+          SFX_VARIANTS = {
+              "pop": [
+                  {"f": 660.0, "d": 0.08, "g": 1.4},
+                  {"f": 587.33, "d": 0.08, "g": 1.4},
+                  {"f": 740.0, "d": 0.07, "g": 1.35},
+              ],
+              "click": [
+                  {"hp": 2500, "d": 0.03, "g": 0.45},
+                  {"hp": 2000, "d": 0.04, "g": 0.45},
+                  {"hp": 3200, "d": 0.03, "g": 0.4},
+              ],
+              "ding": [
+                  {"f": 880.0, "d": 0.12, "g": 1.3},
+                  {"f": 784.0, "d": 0.12, "g": 1.3},
+                  {"f": 1046.5, "d": 0.10, "g": 1.25},
+              ],
+              "whoosh": [
+                  {"bp": 1200, "d": 1.0, "g": 0.3},
+                  {"bp": 900, "d": 1.2, "g": 0.3},
+                  {"bp": 1600, "d": 0.8, "g": 0.28},
+              ],
+              "typing": [
+                  {"lp": 3500, "d": 0.05, "g": 0.4},
+                  {"lp": 2800, "d": 0.06, "g": 0.4},
+                  {"lp": 4200, "d": 0.05, "g": 0.35},
+              ],
+              "notification": [
+                  {"f1": 880.0, "f2": 1108.7, "d": 0.08, "g": 1.2},
+                  {"f1": 1046.5, "f2": 1318.5, "d": 0.08, "g": 1.2},
+                  {"f1": 784.0, "f2": 988.0, "d": 0.08, "g": 1.15},
+              ],
+          }
+          
+          
+          # Gaya SFX per video (dipilih dari kantor 3D, field "sfx_style" di
+          # videos.json — panel "Musik & SFX"). "lembut" = kalibrasi v9 default
+          # (blip pendek, tanpa bell metalik). "ceria" = gain x1,15 (sedikit
+          # lebih hidup). "minimal" = gain x0,7 + tanpa event notification
+          # (lebih pelan dan jarang).
+          SFX_STYLES = {
+              "lembut": {"gain": 1.0, "skip_notification": False},
+              "ceria": {"gain": 1.15, "skip_notification": False},
+              "minimal": {"gain": 0.7, "skip_notification": True},
+          }
+          
+          
+          def make_sfx(video_id, scene_no, dur, events, out_path, gain_scale=1.0,
+                       skip_notification=False):
               """SFX per scene — gain sedang (target puncak ~-12 dB per file).
           
               Kalibrasi v7 final 4 Des 2026: sine volume 2.0/1.3 (bukan 6.0 —
               user mengeluh "Sfx terlalu kuat"), notification 2.0/2.0, whoosh 0.4,
               typing 0.5, click 0.6. Return True kalau berhasil.
+              Varian (5 Des 2026): tiap event memakai satu varian dari pool
+              (seed video+scene) + gain +-15% — SFX tidak lagi itu-itu saja,
+              tapi tetap dalam kalibrasi.
+              REVISI "klung" (5 Des 2026): ding/notification lama adalah bell
+              dua-sine panjang (ding 0,9-1,0 dtk gain 2,0/1,3; notification
+              0,5 dtk gain 2,0) — bunyi "klung" metalik yang kuat. Palet baru:
+              SATU sine pendek decay cepat (pop 0,07-0,08 dtk; ding 0,10-0,12
+              dtk), notification dua blip pendek (0,08 dtk, jeda 120 md),
+              whoosh/click/typing noise terfilter dengan gain lebih rendah.
+              TANPA bell metalik, tanpa ringing panjang.
+              gain_scale/skip_notification: gaya SFX dari videos.json
+              ("sfx_style": lembut/ceria/minimal) — pengali gain dan, untuk
+              "minimal", event notification dilewati.
               """
               if not events:
                   return False
+              rng = random.Random(zlib.crc32(f"{video_id}-{scene_no}".encode()))
               inputs = []
               chains = []
               idx = 0
+              picks = []
           
               def add(spec, chain, delay_ms):
                   nonlocal idx
@@ -758,31 +1216,44 @@ jobs:
           
               for t0, kind in events:
                   ms = int(t0 * 1000)
+                  var = rng.choice(SFX_VARIANTS[kind])
+                  vi = SFX_VARIANTS[kind].index(var) + 1
+                  gf = rng.uniform(0.85, 1.15)
+                  if skip_notification and kind == "notification":
+                      continue
+                  g = var["g"] * gf * gain_scale
+                  picks.append(f"{kind}v{vi}x{gf:.2f}")
                   if kind == "pop":
-                      add("sine=frequency=660:duration=0.12",
-                          "volume=2.0,afade=t=out:st=0.02:d=0.10", ms)
-                      add("sine=frequency=990:duration=0.10",
-                          "volume=1.3,afade=t=out:st=0.02:d=0.08", ms)
+                      # Soft pop: SATU sine pendek, decay cepat (bukan 2 sine).
+                      add(f"sine=frequency={var['f']}:duration={var['d']}",
+                          f"volume={g:.2f},"
+                          f"afade=t=out:st=0.01:d={var['d'] - 0.01:.2f}", ms)
                   elif kind == "click":
-                      add("anoisesrc=duration=0.05:color=white",
-                          "highpass=f=2500,volume=0.6", ms)
+                      add(f"anoisesrc=duration={var['d']}:color=white",
+                          f"highpass=f={var['hp']},volume={g:.2f}", ms)
                   elif kind == "ding":
-                      add("sine=frequency=880:duration=1.0",
-                          "volume=2.0,afade=t=out:st=0.2:d=0.8", ms)
-                      add("sine=frequency=1318.5:duration=1.0",
-                          "volume=1.3,afade=t=out:st=0.2:d=0.8", ms)
+                      # Dulu bell dua-sine 1 dtk (KLUNG) -> kini SATU blip pendek.
+                      add(f"sine=frequency={var['f']}:duration={var['d']}",
+                          f"volume={g:.2f},"
+                          f"afade=t=out:st=0.02:d={var['d'] - 0.02:.2f}", ms)
                   elif kind == "whoosh":
-                      add("anoisesrc=duration=1.0:color=white",
-                          "bandpass=f=1200:width_type=q:width=1,volume=0.4,"
-                          "afade=t=in:st=0:d=0.4,afade=t=out:st=0.6:d=0.4", ms)
+                      d = var["d"]
+                      add(f"anoisesrc=duration={d}:color=white",
+                          f"bandpass=f={var['bp']}:width_type=q:width=1,"
+                          f"volume={g:.2f},"
+                          f"afade=t=in:st=0:d={d * 0.5:.2f},"
+                          f"afade=t=out:st={d * 0.5:.2f}:d={d * 0.5:.2f}", ms)
                   elif kind == "typing":
-                      add("anoisesrc=duration=0.07:color=white",
-                          "lowpass=f=3500,volume=0.5", ms)
+                      add(f"anoisesrc=duration={var['d']}:color=white",
+                          f"lowpass=f={var['lp']},volume={g:.2f}", ms)
                   elif kind == "notification":
-                      add("sine=frequency=880:duration=0.5",
-                          "volume=2.0,afade=t=out:st=0.1:d=0.4", ms)
-                      add("sine=frequency=1174.66:duration=0.5",
-                          "volume=2.0,afade=t=out:st=0.1:d=0.4", ms + 300)
+                      # Dulu chime dua-sine 0,5 dtk (KLUNG) -> kini dua blip pendek.
+                      add(f"sine=frequency={var['f1']}:duration={var['d']}",
+                          f"volume={g:.2f},"
+                          f"afade=t=out:st=0.01:d={var['d'] - 0.01:.2f}", ms)
+                      add(f"sine=frequency={var['f2']}:duration={var['d']}",
+                          f"volume={g:.2f},"
+                          f"afade=t=out:st=0.01:d={var['d'] - 0.01:.2f}", ms + 120)
               if idx == 0:
                   return False
               mix = "".join(f"[s{i}]" for i in range(idx))
@@ -794,8 +1265,8 @@ jobs:
                       ["-filter_complex", fc, "-map", "[a]",
                        "-c:a", "libmp3lame", "-q:a", "4", "-ar", "48000", "-ac", "2",
                        out_path])
-                  print(f"SFX OK scene {scene_no} "
-                        f"({','.join(k for _, k in events)}): {out_path}", flush=True)
+                  print(f"SFX OK scene {scene_no} ({', '.join(picks)}): {out_path}",
+                        flush=True)
                   return True
               except Exception as e:  # noqa: BLE001 - SFX opsional
                   print(f"SFX gagal scene {scene_no}, lanjut tanpa SFX: {e}", flush=True)
@@ -835,21 +1306,72 @@ jobs:
           
           
           # ---------------------------------------------------------------- musik synth
-          def make_music(total_dur, out_path):
-              """Musik latar synth dari nol (numpy): pad Am-F-C-G + arpeggio + bass.
+          # Varian musik (5 Des 2026, atas keluhan user "musik itu-itu saja,
+          # monoton"): 4 varian — progresi akor, tangga nada, tempo arpeggio,
+          # dan pola arpeggio berbeda. Dipilih deterministik dari seed = id
+          # video (stabil tiap render ulang video yang sama, beda antar video).
+          # Struktur tetap sama (pad + arpeggio + bass, normalisasi puncak
+          # 0.65, level efektif via data-volume 0.3 di proyek) supaya
+          # kalibrasi audio yang berlaku tidak berubah.
+          MUSIC_VARIANTS = [
+              {"name": "am-f-c-g",  # varian asli v6/v7
+               "chords": [[110.00, 164.81, 246.94, 261.63],   # Am9
+                          [87.31, 110.00, 130.81, 164.81],   # Fmaj7
+                          [130.81, 164.81, 196.00, 246.94],  # Cmaj7
+                          [98.00, 123.47, 146.83, 164.81]],  # G6
+               "scale": [220.00, 261.63, 293.66, 329.63, 392.00, 440.00],
+               "step": 0.75, "note_dur": 0.6, "style": "up-random"},
+              {"name": "dm-bb-f-c",
+               "chords": [[73.42, 110.00, 146.83, 164.81],    # Dm9
+                          [58.27, 87.31, 116.54, 146.83],    # Bbmaj7
+                          [87.31, 110.00, 130.81, 174.61],   # Fmaj7
+                          [130.81, 164.81, 196.00, 246.94]],  # Cmaj7
+               "scale": [293.66, 349.23, 392.00, 440.00, 523.25, 587.33],
+               "step": 0.6, "note_dur": 0.5, "style": "walk"},
+              {"name": "em-c-g-d",
+               "chords": [[82.41, 123.47, 164.81, 196.00],    # Em9
+                          [130.81, 164.81, 196.00, 246.94],  # Cmaj7
+                          [98.00, 123.47, 146.83, 196.00],   # G6
+                          [73.42, 110.00, 146.83, 174.61]],  # D6
+               "scale": [329.63, 392.00, 440.00, 493.88, 587.33, 659.25],
+               "step": 0.9, "note_dur": 0.7, "style": "up-down"},
+              {"name": "am-g-f-e",
+               "chords": [[110.00, 164.81, 246.94, 261.63],   # Am9
+                          [98.00, 123.47, 146.83, 196.00],   # G6
+                          [87.31, 130.81, 174.61, 220.00],   # Fmaj7
+                          [82.41, 123.47, 164.81, 207.65]],  # E7
+               "scale": [220.00, 261.63, 293.66, 329.63, 392.00, 440.00],
+               "step": 0.5, "note_dur": 0.45, "style": "sparse-octave"},
+          ]
+          
+          
+          def music_variant_for(video_id, name=None):
+              """Varian musik untuk satu video. Bila name (field "music" di
+              videos.json, dipilih dari kantor 3D) cocok dengan salah satu dari
+              4 varian, pakai itu; bila tidak dikenal, log lantang lalu kembali
+              ke pemilihan deterministik dari id video."""
+              if name:
+                  for v in MUSIC_VARIANTS:
+                      if v["name"] == name:
+                          return v
+                  print(f"MUSIK: varian '{name}' tidak dikenal, pakai varian "
+                        f"dari id video.", flush=True)
+              return MUSIC_VARIANTS[zlib.crc32(video_id.encode())
+                                    % len(MUSIC_VARIANTS)]
+          
+          
+          def make_music(total_dur, out_path, video_id="", variant_name=None):
+              """Musik latar synth dari nol (numpy): pad + arpeggio + bass.
               Disalin dari v6/v7 (terbukti terdengar). Dinormalisasi ke puncak 0.65;
-              level efektif diatur lewat data-volume di proyek (0.3)."""
+              level efektif diatur lewat data-volume di proyek (0.3).
+              variant_name: paksa varian tertentu (field "music" di videos.json)."""
               import wave
           
+              variant = music_variant_for(video_id, variant_name)
               SR = 44100
               N = int(total_dur * SR)
               audio = np.zeros((N, 2), dtype=np.float64)
-              chords = [
-                  [110.00, 164.81, 246.94, 261.63],  # Am9
-                  [87.31, 110.00, 130.81, 164.81],   # Fmaj7
-                  [130.81, 164.81, 196.00, 246.94],  # Cmaj7
-                  [98.00, 123.47, 146.83, 164.81],   # G6
-              ]
+              chords = variant["chords"]
               seg = total_dur / 4
               for ci, freqs in enumerate(chords):
                   start = int(ci * seg * SR)
@@ -878,16 +1400,40 @@ jobs:
                           2 * np.pi * fr * 2 * seg_t) * env
                   audio[start:end, :] += 0.04 * np.sin(
                       2 * np.pi * freqs[0] / 2 * seg_t)[:, None] * env[:, None]
-              penta = [220.00, 261.63, 293.66, 329.63, 392.00, 440.00]
-              rng = np.random.default_rng(7)
+              scale = variant["scale"]
+              step = variant["step"]
+              note_dur = variant["note_dur"]
+              style = variant["style"]
+              seed = zlib.crc32(video_id.encode()) if video_id else 7
+              rng = np.random.default_rng(seed)
               note_t = 0.5
               idx = 0
+              wpos = 0        # posisi untuk pola "walk" / "up-down"
+              wdir = 1        # arah untuk pola "up-down"
               while note_t < total_dur - 0.5:
-                  fr = penta[idx % len(penta)]
-                  if idx % 3 == 0:
-                      fr = penta[rng.integers(0, len(penta))]
+                  if style == "walk":
+                      wpos = max(0, min(len(scale) - 1,
+                                        wpos + int(rng.integers(-1, 2))))
+                      fr = scale[wpos]
+                  elif style == "up-down":
+                      fr = scale[wpos]
+                      wpos += wdir
+                      if wpos >= len(scale):
+                          wpos = len(scale) - 2
+                          wdir = -1
+                      elif wpos < 0:
+                          wpos = 1
+                          wdir = 1
+                  elif style == "sparse-octave":
+                      fr = scale[idx % len(scale)]
+                      if idx % 4 == 2:
+                          fr *= 2
+                  else:  # up-random (pola varian asli)
+                      fr = scale[idx % len(scale)]
+                      if idx % 3 == 0:
+                          fr = scale[rng.integers(0, len(scale))]
                   idx += 1
-                  dur = 0.6
+                  dur = note_dur
                   s0 = int(note_t * SR)
                   s1 = min(N, int((note_t + dur) * SR))
                   lt = np.arange(s1 - s0) / SR
@@ -896,7 +1442,7 @@ jobs:
                   audio[s0:s1, 0] += 0.09 * pan * np.sin(2 * np.pi * fr * lt) * env
                   audio[s0:s1, 1] += 0.09 * (1 - pan) * np.sin(
                       2 * np.pi * fr * lt) * env
-                  note_t += 0.75
+                  note_t += step
               peak = np.max(np.abs(audio))
               if peak > 0:
                   audio = audio / peak * 0.65
@@ -911,7 +1457,49 @@ jobs:
               run(["ffmpeg", "-y", "-v", "error", "-i", wav_path,
                    "-b:a", "128k", out_path])
               os.remove(wav_path)
-              print(f"musik OK ({total_dur:.2f}s): {out_path}", flush=True)
+              print(f"musik OK varian '{variant['name']}' ({total_dur:.2f}s): {out_path}",
+                    flush=True)
+          
+          
+          def use_music_file(music_file, total_dur, out_path):
+              """Backing track dari file MP3 lokal (field "music_file" di
+              videos.json — track gratis yang diunduh user dari Pixabay/Mixkit/
+              Incompetech, atau file yang diunggah dari kantor 3D, diletakkan di
+              folder musik/ di repo). File dipotong/di-loop agar panjangnya sama
+              dengan durasi video, lalu dinormalisasi ke -16 LUFS (setara level
+              musik synth di mix) supaya kalibrasi audio tidak berubah.
+              File didekode dulu ke WAV: loop MP3 langsung kehilangan ~0,28 dtk
+              per 59 dtk (priming tiap iterasi), sedangkan loop WAV tepat
+              sampel (terbukti 58,92 dtk pas).
+              Return True bila berhasil; False bila file tidak ada / gagal —
+              caller lalu jatuh kembali ke musik synth (bukan gagal total)."""
+              if not music_file:
+                  return False
+              if not os.path.exists(music_file):
+                  print(f"MUSIK_FILE: '{music_file}' tidak ditemukan di repo — "
+                        f"pakai musik synth bawaan.", flush=True)
+                  return False
+              wav_path = out_path + ".src.wav"
+              try:
+                  run(["ffmpeg", "-y", "-v", "error", "-i", music_file,
+                       "-ar", "48000", "-ac", "2", wav_path])
+                  run(["ffmpeg", "-y", "-v", "error", "-stream_loop", "-1", "-i",
+                       wav_path, "-t", f"{total_dur:.2f}",
+                       "-af", f"loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,"
+                              f"apad,atrim=0:{total_dur:.2f}",
+                       "-c:a", "libmp3lame", "-b:a", "128k", out_path])
+                  d = ffprobe_duration(out_path)
+                  print(f"MUSIK_FILE OK: {music_file} -> {out_path} ({d:.2f} dtk, "
+                        f"dinormalisasi -16 LUFS)", flush=True)
+                  return True
+              except Exception as e:  # noqa: BLE001 - file musik opsional
+                  print(f"MUSIK_FILE gagal ({music_file}): {e} — pakai synth.",
+                        flush=True)
+                  return False
+              finally:
+                  if os.path.exists(wav_path):
+                      os.remove(wav_path)
+          
           
           
           # ---------------------------------------------------------------- font (Poppins) + ukur teks
@@ -1109,12 +1697,12 @@ jobs:
           
           
           def _topbar_html(n, dur):
-              """Bar atas minimal + bilah progres scene (terisi linear)."""
+              """Hanya bilah progres scene (terisi linear).
+          
+              Brand "KANTOR 3D" + logo-dot dan pil penghitung scene ("01 / 05" dst)
+              DIHAPUS 5 Des 2026 atas permintaan user — area atas layar kini bersih,
+              hanya progress bar tipis yang tersisa."""
               html = (
-                  f'<div class="topbar" data-layout-ignore>'
-                  f'<div class="logo-dot"></div>'
-                  f'<div class="brand">KANTOR 3D</div>'
-                  f'<div class="scene-pill">0{n} / 05</div></div>'
                   f'<div class="progress" data-layout-ignore>'
                   f'<div class="fill" id="s{n}-prog"></div></div>')
               js = (f'tl.fromTo("#s{n}-prog", {{scaleX:0}}, '
@@ -1602,7 +2190,8 @@ jobs:
           SCENE_BUILDERS = {1: _scene1, 2: _scene2, 3: _scene3, 4: _scene4, 5: _scene5}
           
           
-          def build_scene_file(video, n, scene, dur, project_dir, font_ok=True):
+          def build_scene_file(video, n, scene, dur, project_dir, font_ok=True,
+                               word_t=None):
               """Tulis compositions/sceneN.html (template + style + GSAP).
           
               vt (garis atas area visual): rumus lama 312+headline+30+170
@@ -1617,8 +2206,10 @@ jobs:
               (lihat komentar di bawah) — untuk Fokus dan HP Lemot tidak
               terjadi, jadi vt mereka tetap."""
               words = display_words(scene["narration"])
-              word_t = [0.15 + i * (dur - 0.3) / max(1, len(words))
-                        for i in range(len(words))]
+              if word_t is None:
+                  # Tanpa alignment: estimasi rata (perilaku lama).
+                  word_t = [0.15 + i * (dur - 0.3) / max(1, len(words))
+                            for i in range(len(words))]
               h_html, h_js, _hh = _headline_html(n, scene, dur)
               w_html, w_js, _wy, _last_x = _words_html(n, scene, dur, words, word_t)
               # vt (garis atas area visual): rumus lama 312+headline+30+170
@@ -1935,12 +2526,13 @@ jobs:
               print(f"proyek: {project_dir}", flush=True)
               t_start = time.time()
           
-              # 1. Narasi per scene (durasi scene = durasi narasi).
+              # 1. Narasi per scene (durasi scene = durasi narasi). Teks TTS =
+              # scene["narasi"] (penjelasan) bila ada — lihat narration_text().
               durations, backends = [], set()
               for scene in target["scenes"]:
                   n = scene["no"]
                   audio = os.path.join(assets, f"narasi-scene{n}.mp3")
-                  backend, d = make_narration(scene["narration"], audio)
+                  backend, d = make_narration(narration_text(scene), audio)
                   backends.add(backend)
                   durations.append(d)
               total = sum(durations)
@@ -1953,31 +2545,75 @@ jobs:
               for i, d in enumerate(durations, 1):
                   print(f"  scene{i}: narasi {d:.2f} detik", flush=True)
           
-              # 2. SFX per scene (gain sedang, terkalibrasi).
+              # 1b. Alignment kata caption (faster-whisper): tiap kata di layar
+              # muncul tepat saat diucapkan. Gagal -> estimasi + log LANTANG.
+              word_times = []
+              align_methods = []
+              for i, scene in enumerate(target["scenes"]):
+                  n = scene["no"]
+                  audio = os.path.join(assets, f"narasi-scene{n}.mp3")
+                  wt, method = caption_word_times(scene, audio, durations[i])
+                  word_times.append(wt)
+                  align_methods.append(method)
+              alignment = ("whisper" if all(m == "whisper" for m in align_methods)
+                           else ("estimated" if all(m == "estimated"
+                                                    for m in align_methods)
+                                 else "mixed"))
+              print(f"  alignment keseluruhan: {alignment}", flush=True)
+          
+              # 2. SFX per scene (gain sedang, terkalibrasi). Waktu ding kata
+              # kunci memakai timing kata yang sudah ter-align. Gaya SFX dari
+              # field "sfx_style" di videos.json (dipilih di kantor 3D).
+              sfx_style = target.get("sfx_style", "lembut")
+              sfx_cfg = SFX_STYLES.get(sfx_style)
+              if sfx_cfg is None:
+                  print(f"SFX: gaya '{sfx_style}' tidak dikenal, pakai 'lembut'.",
+                        flush=True)
+                  sfx_style, sfx_cfg = "lembut", SFX_STYLES["lembut"]
+              print(f"  gaya SFX: {sfx_style} (gain x{sfx_cfg['gain']})", flush=True)
               sfx_ok = True
               for i, scene in enumerate(target["scenes"]):
                   n = scene["no"]
                   words = display_words(scene["narration"])
-                  word_t = [0.15 + j * (durations[i] - 0.3) / max(1, len(words))
-                            for j in range(len(words))]
-                  ev = sfx_events(n, durations[i], words, word_t, keywords_for(scene))
-                  ok = make_sfx(n, durations[i], ev, os.path.join(assets, f"sfx-scene{n}.mp3"))
+                  ev = sfx_events(n, durations[i], words, word_times[i],
+                                  keywords_for(scene))
+                  ok = make_sfx(vid, n, durations[i], ev,
+                                os.path.join(assets, f"sfx-scene{n}.mp3"),
+                                gain_scale=sfx_cfg["gain"],
+                                skip_notification=sfx_cfg["skip_notification"])
                   sfx_ok = sfx_ok and ok
           
-              # 3. Musik synth (satu bed untuk seluruh video).
+              # 3. Musik latar (satu bed untuk seluruh video): file MP3 dari field
+              # "music_file" bila ada (track gratis / unggahan dari kantor 3D),
+              # else musik synth — varian dari field "music" bila dipilih di
+              # kantor, else deterministik dari id video. File gagal -> synth.
               music_ok = True
+              music_source = "synth"
+              music_variant = music_variant_for(vid, target.get("music"))
               try:
-                  make_music(total, os.path.join(assets, "musik.mp3"))
+                  if target.get("music_file"):
+                      if use_music_file(target["music_file"], total,
+                                        os.path.join(assets, "musik.mp3")):
+                          music_source = "file"
+                      else:
+                          make_music(total, os.path.join(assets, "musik.mp3"),
+                                     video_id=vid, variant_name=target.get("music"))
+                  else:
+                      make_music(total, os.path.join(assets, "musik.mp3"),
+                                 video_id=vid, variant_name=target.get("music"))
               except Exception as e:  # noqa: BLE001 - musik opsional
                   print(f"Musik gagal, lanjut tanpa musik: {e}", flush=True)
                   music_ok = False
+              print(f"  musik: sumber={music_source}, "
+                    f"{'file ' + target.get('music_file', '') if music_source == 'file' else 'varian ' + music_variant['name']}",
+                    flush=True)
           
               # 4. Font + GSAP + komposisi. (v9: TANPA karakter, TANPA lip-sync.)
               font_ok = ensure_font(project_dir)
               gsap_src = vendor_gsap(project_dir)
               for i, scene in enumerate(target["scenes"]):
                   build_scene_file(target, scene["no"], scene, durations[i], project_dir,
-                                   font_ok)
+                                   font_ok, word_t=word_times[i])
               build_root(project_dir, target, durations, offsets, total, gsap_src,
                          font_ok)
               print(f"  proyek ditulis: {time.time() - t_start:.1f} detik", flush=True)
@@ -2044,10 +2680,14 @@ jobs:
               final_dur = ffprobe_duration(args.render_out)
               run(["ffmpeg", "-v", "error", "-i", args.render_out, "-f", "null", "-"])
               size = os.path.getsize(args.render_out)
+              music_label = (f"file:{os.path.basename(target.get('music_file', ''))}"
+                             if music_source == "file" else music_variant["name"])
               print(f"SELESAI: {args.render_out} {final_dur:.2f} detik, {size} byte, "
-                    f"{FPS}fps, musik={'ya' if music_ok else 'tidak'}, "
-                    f"sfx={'ya' if sfx_ok else 'sebagian gagal'}, "
-                    f"narasi via {','.join(sorted(backends))}", flush=True)
+                    f"{FPS}fps, musik={'ya' if music_ok else 'tidak'} "
+                    f"({music_label}), "
+                    f"sfx={'ya' if sfx_ok else 'sebagian gagal'} (gaya {sfx_style}), "
+                    f"narasi via {','.join(sorted(backends))}, "
+                    f"alignment={alignment}", flush=True)
               print(f"  total waktu kerja: {time.time() - t_start:.1f} detik", flush=True)
           
               done.add(vid)
@@ -2060,7 +2700,11 @@ jobs:
                   f.write(f"VIDEO_TITLE={target['title']}\n")
                   f.write(f"VIDEO_DURATION={final_dur:.1f}\n")
                   f.write(f"NARRATION_BACKEND={','.join(sorted(backends))}\n")
+                  f.write(f"ALIGNMENT={alignment}\n")
+                  f.write(f"MUSIC_VARIANT={music_label}\n")
+                  f.write(f"MUSIC_SOURCE={music_source}\n")
                   f.write(f"MUSIC_OK={'true' if music_ok else 'false'}\n")
+                  f.write(f"SFX_STYLE={sfx_style}\n")
                   f.write(f"SFX_OK={'true' if sfx_ok else 'false'}\n")
                   f.write("RENDERER=hyperframes-v9\n")
           
@@ -2108,7 +2752,7 @@ jobs:
           if [ "${{ env.QUEUE_EMPTY }}" = "true" ]; then
             MSG="Kantor 3D: antrean video habis. Tambah video baru ke videos.json."
           elif [ "${{ job.status }}" = "success" ]; then
-            MSG="Kantor 3D: video '${{ env.VIDEO_TITLE }}' selesai (Motion Grafik v9, ${{ env.VIDEO_DURATION }} detik, narasi ${{ env.NARRATION_BACKEND }}). Cek di GitHub Actions > Artifacts."
+            MSG="Kantor 3D: video '${{ env.VIDEO_TITLE }}' selesai (Motion Grafik v9, ${{ env.VIDEO_DURATION }} detik, narasi ${{ env.NARRATION_BACKEND }}, alignment ${{ env.ALIGNMENT }}). Cek di GitHub Actions > Artifacts."
           else
             MSG="Kantor 3D: render hari ini GAGAL. Cek log di GitHub Actions."
           fi
